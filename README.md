@@ -1,93 +1,171 @@
 # RepeatAnalysisPipeline
 
 Pipeline for Repeat Analyis from PacBio long read like in DM1 Project.
-Based on PacBioIsoSeq3 and DM1_repeat writting by @tina
+Based on PacBioIsoSeq3 (https://gitlab.curie.fr/data-analysis/pacbioisoseq3) and DM1_repeat (https://gitlab.curie.fr/bba-analysis/dm1_repeat) writting by @talaeita 
 
-## Getting started
+[![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A519.10.0-brightgreen.svg)](https://www.nextflow.io/)
+[![Install with](https://anaconda.org/anaconda/conda-build/badges/installer/conda.svg)](https://conda.anaconda.org/anaconda)
+[![Singularity Container available](https://img.shields.io/badge/singularity-available-7E4C74.svg)](https://singularity.lbl.gov/)
+[![Docker Container available](https://img.shields.io/badge/docker-available-003399.svg)](https://www.docker.com/)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Introduction
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Aim : writting a previous analysis in DM1_repeat in pipeline format according to nextflow-template with dsl 2 and geniac
 
-## Add your files
+Pipeline developped to assess the expansions of repeated CTG triplets in Steinert's myotonic dystrophy (DM1: neuromuscular disease). 
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Pipeline summary
+
+According to PacBio Repeat Analysis Tools (https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools) and previous analysis maded by @talaeita, this pipeline contains 3 steps : 
+1. CCS (HiFi)
+2. Demultiplexing
+3. Alignment
+4. Export results
+
+### Quick help
+
+```bash
+nextflow run main.nf --help
+N E X T F L O W  ~  version 19.10.0
+Launching `main.nf` [stupefied_darwin] - revision: aa905ab621
+=======================================================
+
+Usage:
+
+Mandatory arguments:
+--reads [file]                   Path to input data (must be surrounded with quotes)
+--samplePlan [file]              Path to sample plan file if '--reads' is not specified
+--genome [str]                   Name of the reference genome. See the `--genomeAnnotationPath` to defined the annotation path
+-profile [str]                   Configuration profile to use (multiple profiles can be specified with comma separated values)
+
+Inputs:
+--design [file]                  Path to design file for extended analysis
+--singleEnd [bool]               Specifies that the input is single-end reads
+
+Skip options: All are false by default
+--skipSoftVersion [bool]         Do not report software version
+--skipMultiQC [bool]             Skip MultiQC
+
+Other options:
+--metadata [dir]                Add metadata file for multiQC report
+--outDir [dir]                  The output directory where the results will be saved
+-w/--work-dir [dir]             The temporary directory where intermediate data will be saved
+-name [str]                      Name for the pipeline run. If not specified, Nextflow will automatically generate a random mnemonic
+
+=======================================================
+Available profiles
+-profile test                    Run the test dataset
+-profile conda                   Build a new conda environment before running the pipeline. Use `--condaCacheDir` to define the conda cache path
+-profile multiconda              Build a new conda environment per process before running the pipeline. Use `--condaCacheDir` to define the conda cache path
+-profile path                    Use the installation path defined for all tools. Use `--globalPath` to define the installation path
+-profile multipath               Use the installation paths defined for each tool. Use `--globalPath` to define the installation path
+-profile docker                  Use the Docker images for each process
+-profile singularity             Use the Singularity images for each process. Use `--singularityPath` to define the path of the singularity containers
+-profile cluster                 Run the workflow on the cluster, instead of locally
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.curie.fr/echapeau/repeatanalysispipeline.git
-git branch -M main
-git push -uf origin main
+### Quick run
+
+The pipeline can be run on any infrastructure from a list of input files or from a sample plan as follows:
+
+#### Run the pipeline on a test dataset
+
+See the file `conf/test.config` to set your test dataset.
+
+```bash
+nextflow run main.nf -profile test,conda
+
 ```
 
-## Integrate with your tools
+#### Run the pipeline from a `sample plan` and a `design` file
 
-- [ ] [Set up project integrations](https://gitlab.curie.fr/echapeau/repeatanalysispipeline/-/settings/integrations)
+```bash
+nextflow run main.nf --samplePlan mySamplePlan.csv --design myDesign.csv --genome 'hg19' --genomeAnnotationPath /my/annotation/path --outDir /my/output/dir
 
-## Collaborate with your team
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+#### Run the pipeline on a cluster
 
-## Test and Deploy
+```
+echo "nextflow run main.nf --samplePlan MY_SAMPLE_PLAN --genome 'hg19' --outDir MY_OUTPUT_DIR -profile singularity,cluster"  | qsub -N RepeatAnalysis
+```
 
-Use the built-in continuous integration in GitLab.
+### Defining the '-profile'
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+By default (whithout any profile), Nextflow excutes the pipeline locally, expecting that all tools are available from your `PATH` environment variable.
 
-***
+In addition, several Nextflow profiles are available that allow:
+* the use of [conda](https://docs.conda.io) or containers instead of a local installation,
+* the submission of the pipeline on a cluster instead of on a local architecture.
 
-# Editing this README
+The description of each profile is available on the help message (see above).
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!).  Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Here are a few examples to set the profile options:
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+#### Run the pipeline locally, using a global environment where all tools are installed (build by conda for instance)
+```bash
+-profile path --globalPath /my/path/to/bioinformatics/tools
+```
 
-## Name
-Choose a self-explaining name for your project.
+#### Run the pipeline on the cluster, using the Singularity containers
+```bash
+-profile cluster,singularity --singularityPath /my/path/to/singularity/containers
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+#### Run the pipeline on the cluster, building a new conda environment
+```bash
+-profile cluster,conda --condaCacheDir /my/path/to/condaCacheDir
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+For details about the different profiles available, see [Profiles](docs/profiles.md).
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### Sample plan
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+A sample plan is a csv file (comma separated) that lists all the samples with a biological IDs.
+The sample plan is expected to contain the following fields (with no header):
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+```
+SAMPLE_ID,SAMPLE_NAME,path/to/R1/fastq/file,path/to/R2/fastq/file (for paired-end only)
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Design control
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+A design file is a csv file that provides additional details on the samples and how they should be processed.
+Here is a simple example:
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```
+SAMPLEID,CONTROLID,GROUP
+A949C08,A949C02,1
+...
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+<!-- TODO - update the design -->
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Genome annotations
 
-## License
-For open source projects, say how it is licensed.
+The pipeline does not provide any genomic annotations but expects them to be already available on your system. The path to the genomic annotations can be set with the `--genomeAnnotationPath` option as follows:
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```bash
+nextflow run main.nf --samplePlan mySamplePlan.csv --design myDesign.csv --genome 'hg19' --genomeAnnotationPath /my/annotation/path --outDir /my/output/dir
+
+```
+
+For more details see  [Reference genomes](docs/referenceGenomes.md).
+
+## Full Documentation
+
+1. [Installation](docs/installation.md)
+2. [Geniac](docs/geniac.md)
+3. [Reference genomes](docs/referenceGenomes.md)
+4. [Running the pipeline](docs/usage.md)
+5. [Output and how to interpret the results](docs/output.md)
+6. [Troubleshooting](docs/troubleshooting.md)
+
+## Credits
+
+This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina.Alaeitabar, Sonia.Lameiras, Sylvain.Baulande, Nicolas.Servant, Elodie Chapeaublanc, Philippe Huppé)
+
+## Contacts
+
+For any question, bug or suggestion, please use the issue system or contact the bioinformatics core facility.
