@@ -164,7 +164,7 @@ For more details see  [Reference genomes](docs/referenceGenomes.md).
 
 ## Credits
 
-This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina.Alaeitabar, Sonia.Lameiras, Sylvain.Baulande, Nicolas.Servant, Elodie Chapeaublanc, Philippe Huppé)
+This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina.Alaeitabar, Sonia.Lameiras, Sylvain.Baulande, Nicolas.Servant, Elodie Chapeaublanc, Philippe Hupé)
 
 ## Contacts
 
