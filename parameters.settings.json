@@ -13,6 +13,7 @@
       "arity": 0,
       "group": "Mandatory arguments"
     },
+
     {
       "name": "samplePlan",
       "label": "Input files",
@@ -26,21 +27,7 @@
       "arity": 0,
       "group": "Mandatory arguments"
     },
-    {
-      "name": "profile",
-      "label": "Configuration profile(s)",
-      "usage": "Configuration profile to use. Can use multiple (comma separated).",
-      "type": "string",
-      "choices": [
-        "conda", "cluster", "docker", "multiconda", "conda", "path", "multipath", "singularity"
-      ],
-      "nargs": "+",
-      "default_value": null,
-      "pattern": ".*",
-      "render": "textfield",
-      "arity": 0,
-      "group": "Mandatory arguments"
-    },
+    
     {
       "name": "genome",
       "label": "Reference genome",
@@ -56,20 +43,6 @@
     },
 
     {
-      "name": "singleEnd",
-      "label": "Input files",
-      "usage": "For single-end input data",
-      "type": "boolean",
-      "nargs": 0,
-      "choices": [],
-      "default_value": false,
-      "pattern": "",
-      "render": "check-box",
-      "arity": 0,
-      "group": "Inputs"
-    },
-
-    {
       "name": "genomeAnnotationPath",
       "label": "Annotation path",
       "usage": "Path to genome annotations folder",
@@ -80,36 +53,53 @@
       "pattern": ".*\\*.*",
       "render": "textfield",
       "arity": 0,
-      "group": "References"
+      "group": "Mandatory arguments"
     },
 
     {
-      "name": "skipFastqc",
-      "label": "Skip Fastqc",
-      "usage": "Disable Fastqc",
-      "type": "boolean",
-      "nargs": 0,
-      "choices": [],
-      "default_value": false,
-      "pattern": "",
-      "render": "check-box",
+      "name": "profile",
+      "label": "Configuration profile(s)",
+      "usage": "Configuration profile to use. Can use multiple (comma separated).",
+      "type": "string",
+      "choices": [
+        "conda", "cluster", "docker", "multiconda", "conda", "path", "multipath", "singularity"
+      ],
+      "nargs": "+",
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
       "arity": 0,
-      "group": "Skip options"
+      "group": "Mandatory arguments"
     },
+   
+   {
+      "name": "nbChunks",
+      "label": "nb chunk for CCS",
+      "usage": "Parallelize CCS via chunk.",
+      "type": "integer",
+      "choices": [],
+      "nargs": "+",
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
+      "arity": 0,
+      "group": "Circular Consensus Sequence (CCS)"
+    },
+    
     {
-      "name": "skipMultiqc",
-      "label": "Skip MultiQC",
-      "usage": "Disable MultiQC",
-      "type": "boolean",
-      "nargs": 0,
+      "name": "barcode",
+      "label": "'BARCODESET'",
+      "usage": "Path to fasta or barcodeset file",
+      "type": "path",
       "choices": [],
-      "default_value": false,
-      "pattern": "",
-      "render": "check-box",
+      "nargs": "+",
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
       "arity": 0,
-      "group": "Skip options"
-    },
-
+      "group": "Primer removal"
+    }, 
+    
     {
       "name": "outDir",
       "label": "Output directory",
@@ -122,20 +112,8 @@
       "render": "file",
       "arity": 0,
       "group": "Other options"
-    },
-    {
-      "name": "multiqcConfig",
-      "label": "MultiQC configuration file",
-      "usage": "Specify a custom config file for MultiQC",
-      "type": "path",
-      "nargs": 1,
-      "choices": [],
-      "default_value": null,
-      "pattern": ".*",
-      "render": "file",
-      "arity": 0,
-      "group": "Other options"
-    },
+    },  
+    
     {
       "name": "metadata",
       "label": "MultiQC metadata file",
@@ -149,6 +127,7 @@
       "arity": 0,
       "group": "Other options"
     },
+    
     {
       "name": "name",
       "label": "Name for the pipeline run",
@@ -161,6 +140,21 @@
       "render": "textfield",
       "arity": 0,
       "group": "Other options"
+    },
+      
+    {
+      "name": "skip_OICCS",
+      "label": "Skip OICCS",
+      "usage": "Disable automatic HiFi reads generation with Sequel IIe",
+      "type": "boolean",
+      "nargs": 0,
+      "choices": [],
+      "default_value": false,
+      "pattern": "",
+      "render": "check-box",
+      "arity": 0,
+      "group": "Skip options"
     }
+    
   ]
 }
