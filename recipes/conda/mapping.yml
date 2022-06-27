@@ -1,0 +1,6 @@
+name: mapping
+channels:
+- bioconda
+- conda-forge
+dependencies:
+- bioconda::pbmm2=1.9.0=h9ee0642_0
