@@ -11,6 +11,19 @@ The fact that you are presently reading this means that you have had knowledge o
 
 /*
 ========================================================================================
+                         RepeatAnalysisPipeline
+========================================================================================
+ RepeatAnalysisPipeline.
+https://gitlab.curie.fr/echapeau/repeatanalysispipeline.git
+----------------------------------------------------------------------------------------
+*/
+
+
+
+
+
+/*
+========================================================================================
                          DSL2 Template
 ========================================================================================
 Analysis Pipeline DSL2 template.
@@ -80,6 +93,22 @@ if ( params.metadata ){
     .set { metadataCh }
 }
 
+
+// CCS options:
+if (params.nbChunks >= 1 && params.skip_OICCS) {
+   println params.nbChunks
+   nbChunks=Channel.from(1..params.nbChunks )
+   chunks=Channel.from(1..params.nbChunks).max()
+} else if (params.nbChunks > 50) { 
+  exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
+} else if (params.nbChunks < 0) { 
+  exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
+}
+
+
+
+
+
 /*
 ===========================
    SUMMARY
@@ -123,8 +152,8 @@ sPlanCh = NFTools.getSamplePlan(params.samplePlan, params.reads, params.readPath
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
 include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-include { fastqc } from './nf-modules/common/process/fastqc'
-include { multiqc } from './nf-modules/local/process/multiqc'
+include { callingCCS } from './nf-modules/common/process/callingCCS'
+
 
 /*
 =====================================
@@ -145,7 +174,40 @@ workflow {
       outputDocsImagesCh
     )
 
-    // PROCESS: fastqc
+
+    /*
+	******************************************
+    *  STEP 1 : ExtractHifi or CallingCCS	 *
+	******************************************
+	*/
+
+	if(!params.skip_OICCS) {
+
+	/*
+	******************************************
+    *  STEP 1.A : ExtractHifi            	 *
+	******************************************
+	*/
+
+    // PROCESS: ExtractHifi
+
+	} else { 
+
+	/*
+	******************************************
+    *  STEP 1.B : callingCCS            	 *
+	******************************************
+	*/
+
+    // PROCESS: callingCCS
+
+	callingCCS(
+
+	)
+
+	}
+
+
     if (! params.skipFastqc){
       fastqc(
         rawReadsCh
@@ -154,30 +216,7 @@ workflow {
       versionsCh = versionsCh.mix(fastqc.out.versions)
     }
 
-    //*******************************************
-    // MULTIQC
   
-    // Warnings that will be printed in the mqc report
-    warnCh = Channel.empty()
-
-    if (!params.skipMultiQC){
-
-      getSoftwareVersions(
-        versionsCh.unique().collectFile()
-      )
-
-      multiqc(
-        customRunName,
-        sPlanCh.collect(),
-        metadataCh.ifEmpty([]),
-        multiqcConfigCh.ifEmpty([]),
-        fastqcMqcCh.ifEmpty([]),
-        getSoftwareVersions.out.versionsYaml.collect().ifEmpty([]),
-        workflowSummaryCh.collectFile(name: "workflow_summary_mqc.yaml"),
-        warnCh.collect().ifEmpty([])
-      )
-      mqcReport = multiqc.out.report.toList()
-    }
 }
 
 workflow.onComplete {
