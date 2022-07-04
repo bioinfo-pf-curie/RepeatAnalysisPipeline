@@ -96,9 +96,17 @@ if ( params.metadata ){
 
 // CCS options:
 if (params.nbChunks >= 1 && params.skip_OICCS) {
+
+  Channel
+	.from(1..params.nbChunks)
+	.set { nbChunks }
+
+  Channel
+	.from(1..params.nbChunks).max()
+	.set { chunks }
+
    println params.nbChunks
-   nbChunks=Channel.from(1..params.nbChunks )
-   chunks=Channel.from(1..params.nbChunks).max()
+
 } else if (params.nbChunks > 50) { 
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
 } else if (params.nbChunks < 0) { 
@@ -208,13 +216,7 @@ workflow {
 	}
 
 
-    if (! params.skipFastqc){
-      fastqc(
-        rawReadsCh
-      )
-      fastqcMqcCh = fastqc.out.results.collect()
-      versionsCh = versionsCh.mix(fastqc.out.versions)
-    }
+  
 
   
 }

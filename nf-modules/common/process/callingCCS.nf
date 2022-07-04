@@ -3,6 +3,7 @@
 */
 
 process callingCCS {
+	tag "${meta.id}"
 	label 'ccs'
     label 'medCpu'
     label 'highMem'
