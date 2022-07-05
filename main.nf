@@ -209,9 +209,19 @@ workflow {
 
     // PROCESS: callingCCS
 
-	callingCCS(
+	callingCCS( // input
 
 	)
+	//output callingCCS
+    output:
+    tuple val(name), path("*.ccs.bam")
+    tuple val(name), path("*consensusreadset.xml")
+    tuple val(name), path("*ccs.report.txt")
+	ChchunksCCSBams = callingCCS.out.
+	ChchunksCCSConsensusReadSet = callingCCS.out.
+	ChReport = callingCCS.out.report
+
+
 
 	}
 
