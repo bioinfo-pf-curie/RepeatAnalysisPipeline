@@ -96,17 +96,13 @@ if ( params.metadata ){
 
 // CCS options:
 if (params.nbChunks >= 1 && params.skip_OICCS) {
+  println params.nbChunks
+  nbChunks = Channel
+	            .of(1..params.nbChunks)
 
-  Channel
-	.from(1..params.nbChunks)
-	.set { nbChunks }
-
-  Channel
-	.from(1..params.nbChunks).max()
-	.set { chunks }
-
-   println params.nbChunks
-
+  chunks = Channel
+            	.of(1..params.nbChunks).max()
+	
 } else if (params.nbChunks > 50) { 
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
 } else if (params.nbChunks < 0) { 
@@ -114,7 +110,23 @@ if (params.nbChunks >= 1 && params.skip_OICCS) {
 }
 
 
+//Input files
+// case n°1 : CallingCCS
+if (parmas.samplePlan && params.skip_OICCS) {
+  callingCCSXMLCh = Channel
+    .from(file("${params.samplePlan}"))
+    .splitCsv(header: false)
+    .map{row -> [
+      row[0],
+      file(row[1] + 'subreadset.xml'),
+      file(row[1] + 'subreads.bam'),
+      file(row[1] + 'subreads.bam.pbi')
+      ]
+    }
+    
+}
 
+}
 
 
 /*
@@ -124,9 +136,11 @@ if (params.nbChunks >= 1 && params.skip_OICCS) {
 */
 
 summary = [
+  'Pipeline Name': 'RepeatAnalysisPipeline',
   'Pipeline Release': workflow.revision ?: null,
   'Run Name': customRunName,
-  'Inputs' : params.samplePlan ?: params.reads ?: null,
+  'Metadata': params.metadata,
+  'Sampleplan' : params.samplePlan ?: null,
   'Genome' : params.genome,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
@@ -143,11 +157,11 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 ==============================
 */
 
-// Load raw reads
-rawReadsCh = NFTools.getInputData(params.samplePlan, params.reads, params.readPaths, params.singleEnd, params)
+// Load subReads data
+//subReadsCh = NFTools.getInputData(params.samplePlan, params.reads, params.readPaths, params.singleEnd, params)
 
 // Make samplePlan if not available
-sPlanCh = NFTools.getSamplePlan(params.samplePlan, params.reads, params.readPaths, params.singleEnd)
+//sPlanCh = NFTools.getSamplePlan(params.samplePlan, params.reads, params.readPaths, params.singleEnd)
 
 /*
 ==================================
@@ -208,18 +222,12 @@ workflow {
 	*/
 
     // PROCESS: callingCCS
-
-	callingCCS( // input
-
-	)
-	//output callingCCS
-    output:
-    tuple val(name), path("*.ccs.bam")
-    tuple val(name), path("*consensusreadset.xml")
-    tuple val(name), path("*ccs.report.txt")
-	ChchunksCCSBams = callingCCS.out.
-	ChchunksCCSConsensusReadSet = callingCCS.out.
-	ChReport = callingCCS.out.report
+	  callingCCS( //inout callingCCS
+      callingCCSXMLCh
+   )//output callingCCS
+	  ChchunksCCSBams = callingCCS.out.bam_after_callingCCSS
+	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
+	  ChReport = callingCCS.out.report_after_callingCCS
 
 
 

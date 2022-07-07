@@ -13,9 +13,9 @@ process callingCCS {
     val(chunks)
 
     output:
-    tuple val(name), path("*.ccs.bam")
-    tuple val(name), path("*consensusreadset.xml")
-    tuple val(name), path("*ccs.report.txt")
+    tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCSS
+    tuple val(name), path("*consensusreadset.xml"), emit: xml_after_callingCCS
+    tuple val(name), path("*ccs.report.txt"), emit: report_after_callingCCS
 
     script:
     def prefix = subreadset.toString() - ~/(\.subreadset.xml)/
