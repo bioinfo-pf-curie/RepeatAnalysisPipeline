@@ -113,7 +113,7 @@ if (params.nbChunks >= 1 && params.skip_OICCS) {
 //Input files
 // case n°1 : CallingCCS
 if (parmas.samplePlan && params.skip_OICCS) {
-  callingCCSXMLCh = Channel
+  ChcallingCCSXML = Channel
     .from(file("${params.samplePlan}"))
     .splitCsv(header: false)
     .map{row -> [
@@ -174,7 +174,7 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
 include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-include { callingCCS } from './nf-modules/common/process/callingCCS'
+include { p_callingCCS } from './nf-modules/common/process/p_callingCCS'
 
 
 /*
@@ -222,12 +222,12 @@ workflow {
 	*/
 
     // PROCESS: callingCCS
-	  callingCCS( //inout callingCCS
-      callingCCSXMLCh
+	  p_callingCCS( //input callingCCS
+      ChcallingCCSXML
    )//output callingCCS
-	  ChchunksCCSBams = callingCCS.out.bam_after_callingCCSS
-	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
-	  ChReport = callingCCS.out.report_after_callingCCS
+	  ChchunksCCSBams = p_callingCCS.out.bam_after_callingCCSS
+	  ChchunksCCSConsensusReadSet = p_callingCCS.out.xml_after_callingCCS
+	  ChReport = p_callingCCS.out.report_after_callingCCS
 
 
 

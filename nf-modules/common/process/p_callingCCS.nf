@@ -2,7 +2,7 @@
  * Generate CCS 
 */
 
-process callingCCS {
+process p_callingCCS {
 	tag "${meta.id}"
 	label 'ccs'
     label 'medCpu'
