@@ -5,7 +5,7 @@ Copyright Institut Curie 2019-2022
 This software is a computer program whose purpose is to analyze high-throughput sequencing data.
 You can use, modify and/ or redistribute the software under the terms of license (see the LICENSE file for more details).
 The software is distributed in the hope that it will be useful, but "AS IS" WITHOUT ANY WARRANTY OF ANY KIND.
-Users are therefore encouraged to test the software's suitability as regards their requirements in conditions enabling the security of their systems and/or data. 
+Users are therefore encouraged to test the software's suitability as regards their requirements in conditions enabling the security of their systems and/or data.
 The fact that you are presently reading this means that you have had knowledge of the license and that you accept its terms.
 */
 
@@ -93,19 +93,17 @@ if ( params.metadata ){
     .set { metadataCh }
 }
 
-
+/*
 // CCS options:
 if (params.nbChunks >= 1 && params.skip_OICCS) {
   println params.nbChunks
-  nbChunks = Channel
-	            .of(1..params.nbChunks)
+  nbChunks = Channel.of(1..params.nbChunks)
 
-  chunks = Channel
-            	.of(1..params.nbChunks).max()
-	
-} else if (params.nbChunks > 50) { 
+  chunks = Channel.of(1..params.nbChunks).max()
+
+} else if (params.nbChunks > 50) {
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
-} else if (params.nbChunks < 0) { 
+} else if (params.nbChunks < 0) {
   exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
 }
 
@@ -123,11 +121,8 @@ if (parmas.samplePlan && params.skip_OICCS) {
       file(row[1] + 'subreads.bam.pbi')
       ]
     }
-    
-}
-
-}
-
+  }
+*/
 
 /*
 ===========================
@@ -167,19 +162,19 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 ==================================
            INCLUDE
 ==================================
-*/ 
+*/
 
 // Workflows
 
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
 include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-include { p_callingCCS } from './nf-modules/common/process/p_callingCCS'
+//include { callingCCS } from './nf-modules/common/process/callingCCS'
 
 
 /*
 =====================================
-            WORKFLOW 
+            WORKFLOW
 =====================================
 */
 
@@ -213,7 +208,7 @@ workflow {
 
     // PROCESS: ExtractHifi
 
-	} else { 
+	} else {
 
 	/*
 	******************************************
@@ -222,22 +217,17 @@ workflow {
 	*/
 
     // PROCESS: callingCCS
-	  p_callingCCS( //input callingCCS
+    callingCCS(
+      //input callingCCS
       ChcallingCCSXML
    )//output callingCCS
-	  ChchunksCCSBams = p_callingCCS.out.bam_after_callingCCSS
-	  ChchunksCCSConsensusReadSet = p_callingCCS.out.xml_after_callingCCS
-	  ChReport = p_callingCCS.out.report_after_callingCCS
-
-
+	  ChchunksCCSBams = callingCCS.out.bam_after_callingCCSS
+	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
+	  ChReport = callingCCS.out.report_after_callingCCS
 
 	}
 
-
-  
-
-  
-}
+} //end Workflow
 
 workflow.onComplete {
   NFTools.makeReports(workflow, params, summary, customRunName, mqcReport)

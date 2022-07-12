@@ -1,13 +1,13 @@
 /**************************************
- * Generate CCS 
+ * Generate CCS
 */
 
-process p_callingCCS {
-	tag "${meta.id}"
-	label 'ccs'
+process callingCCS {
+		tag "${meta.id}"
+		label 'ccs'
     label 'medCpu'
     label 'highMem'
-    
+
     input:
     tuple val(name), path(subreadset), path(subreads), path(subreads_pbi), val(nbChunks)
     val(chunks)
