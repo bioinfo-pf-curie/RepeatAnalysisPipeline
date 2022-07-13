@@ -93,13 +93,13 @@ if ( params.metadata ){
     .set { metadataCh }
 }
 
-/*
-// CCS options:
-if (params.nbChunks >= 1 && params.skip_OICCS) {
-  println params.nbChunks
-  nbChunks = Channel.of(1..params.nbChunks)
 
-  chunks = Channel.of(1..params.nbChunks).max()
+// CCS options:
+if (params.nbChunks >= 1 && !params.do_Hifi) {
+  println params.nbChunks
+  nbChunksCh = Channel.of(1..params.nbChunks)
+
+  chunksCh = Channel.from(params.nbChunks)
 
 } else if (params.nbChunks > 50) {
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
@@ -107,22 +107,21 @@ if (params.nbChunks >= 1 && params.skip_OICCS) {
   exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
 }
 
-
 //Input files
-// case n°1 : CallingCCS
-if (parmas.samplePlan && params.skip_OICCS) {
-  ChcallingCCSXML = Channel
+/*
+ * A VALIDER - Modification de Nicolas S du 11/07 suite au test de PacBioIsoSeq3
+ */
+
+  Channel
     .from(file("${params.samplePlan}"))
     .splitCsv(header: false)
     .map{row -> [
-      row[0],
-      file(row[1] + 'subreadset.xml'),
-      file(row[1] + 'subreads.bam'),
-      file(row[1] + 'subreads.bam.pbi')
-      ]
-    }
-  }
-*/
+        row[0], file(row[1])
+    ]}
+    .set { inputCh }
+//   .into{callingCCSXMLCh; extracthifiCh}
+
+
 
 /*
 ===========================
@@ -139,6 +138,9 @@ summary = [
   'Genome' : params.genome,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
+  //'skip_OICCS': params.skip_OICCS,
+  'do_Hifi' : params.do_Hifi,
+  'Nb chunks' : params.nbChunks,
   'Profile' : workflow.profile,
   'OutDir' : params.outDir,
   'WorkDir': workflow.workDir
@@ -169,7 +171,8 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
 include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-//include { callingCCS } from './nf-modules/common/process/callingCCS'
+include { extracthifi } from './nf-modules/common/process/extracthifi'
+include { callingCCS } from './nf-modules/common/process/callingCCS'
 
 
 /*
@@ -198,7 +201,8 @@ workflow {
 	******************************************
 	*/
 
-	if(!params.skip_OICCS) {
+//	if(!params.skip_OICCS) {
+  if (params.do_Hifi) {
 
 	/*
 	******************************************
@@ -207,6 +211,10 @@ workflow {
 	*/
 
     // PROCESS: ExtractHifi
+    extracthifi(
+      inputCh
+      )
+  ChExtractHifiBams = extracthifi.out.bam_after_extracthifi
 
 	} else {
 
@@ -216,12 +224,17 @@ workflow {
 	******************************************
 	*/
 
+  inputCh = inputCh.combine(nbChunksCh)
+
     // PROCESS: callingCCS
     callingCCS(
       //input callingCCS
-      ChcallingCCSXML
+      inputCh,
+      nbChunksCh,
+      chunksCh
+
    )//output callingCCS
-	  ChchunksCCSBams = callingCCS.out.bam_after_callingCCSS
+    ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
 	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
 	  ChReport = callingCCS.out.report_after_callingCCS
 

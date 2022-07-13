@@ -5,17 +5,24 @@
 process callingCCS {
 		tag "${meta.id}"
 		label 'ccs'
+	//	conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
     label 'medCpu'
     label 'highMem'
 
     input:
-    tuple val(name), path(subreadset), path(subreads), path(subreads_pbi), val(nbChunks)
+  //  tuple val(name), path(subreadset), val(nbChunks)
+	 tuple val(name), path(subreadset)
+	 val(nbChunks)
     val(chunks)
 
     output:
-    tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCSS
+    tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCS
     tuple val(name), path("*consensusreadset.xml"), emit: xml_after_callingCCS
     tuple val(name), path("*ccs.report.txt"), emit: report_after_callingCCS
+
+	//	when:
+  //  params.do_Hifi
+
 
     script:
     def prefix = subreadset.toString() - ~/(\.subreadset.xml)/

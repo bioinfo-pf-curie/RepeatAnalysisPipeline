@@ -4,9 +4,9 @@ name: pipeline_env
 channels:
   - bioconda
   - conda-forge
-  - defaults 
+  - defaults
 dependencies:
-  - which 
+  - which
   - bc
   - bioconda::fastqc=0.11.6=2
   - bioconda::multiqc=1.8=py_2
@@ -16,3 +16,4 @@ dependencies:
   - conda-forge::spectra=0.0.11=py_1
   - pymdown-extensions=7.1=pyh9f0ad1d_0
   - python=3.7.6=cpython_h8356626_6
+  - conda-forge::pymdown-extensions=7.1

@@ -27,7 +27,7 @@
       "arity": 0,
       "group": "Mandatory arguments"
     },
-    
+
     {
       "name": "genome",
       "label": "Reference genome",
@@ -71,7 +71,7 @@
       "arity": 0,
       "group": "Mandatory arguments"
     },
-   
+
    {
       "name": "nbChunks",
       "label": "nb chunk for CCS",
@@ -85,7 +85,7 @@
       "arity": 0,
       "group": "Circular Consensus Sequence (CCS)"
     },
-    
+
     {
       "name": "barcode",
       "label": "'BARCODESET'",
@@ -98,8 +98,8 @@
       "render": "textfield",
       "arity": 0,
       "group": "Primer removal"
-    }, 
-    
+    },
+
     {
       "name": "outDir",
       "label": "Output directory",
@@ -112,8 +112,8 @@
       "render": "file",
       "arity": 0,
       "group": "Other options"
-    },  
-    
+    },
+
     {
       "name": "metadata",
       "label": "MultiQC metadata file",
@@ -127,7 +127,7 @@
       "arity": 0,
       "group": "Other options"
     },
-    
+
     {
       "name": "name",
       "label": "Name for the pipeline run",
@@ -141,7 +141,7 @@
       "arity": 0,
       "group": "Other options"
     },
-      
+
     {
       "name": "skip_OICCS",
       "label": "Skip OICCS",
@@ -154,7 +154,21 @@
       "render": "check-box",
       "arity": 0,
       "group": "Skip options"
+    },
+
+    {
+      "name": "do_Hifi",
+      "label": "Do Extract Hifi",
+      "usage": "Do automatic HiFi reads generation for Sequel IIe",
+      "type": "boolean",
+      "nargs": 0,
+      "choices": [],
+      "default_value": true,
+      "pattern": "",
+      "render": "check-box",
+      "arity": 0,
+      "group": "Skip options"
     }
-    
+
   ]
 }
