@@ -116,7 +116,7 @@ if (params.nbChunks >= 1 && !params.do_Hifi) {
     .from(file("${params.samplePlan}"))
     .splitCsv(header: false)
     .map{row -> [
-        row[0], file(row[1])
+        row[0], row[1],row[2]
     ]}
     .set { inputCh }
 //   .into{callingCCSXMLCh; extracthifiCh}
@@ -189,11 +189,12 @@ workflow {
     fastqcMqcCh = Channel.empty()
 
     // subroutines
+      /*
     outputDocumentation(
       outputDocsCh,
       outputDocsImagesCh
     )
-
+	*/
 
     /*
 	******************************************
@@ -224,7 +225,7 @@ workflow {
 	******************************************
 	*/
 
-  inputCh = inputCh.combine(nbChunksCh)
+  //inputCh = inputCh.combine(nbChunksCh)
 
     // PROCESS: callingCCS
     callingCCS(

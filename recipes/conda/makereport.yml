@@ -5,13 +5,9 @@ channels:
   - anaconda
 dependencies:
   - bioconda::samtools=1.15.1=h1170115_0
-  - conda-forge::matplotlib=3.3.4=py37h89c1867_0
-  - conda-forge::numpy=1.17.5=py37haa41c4c_1
-  - conda-forge::pandas=0.23.4=py37h637b7d7_1000
-  - conda-forge::python=3.7.10=hb7a2778_104_cpython
-  - conda-forge::seaborn=0.11.1=hd8ed1ab_1
-  - bioconda::mappy=2.17=py37h190e900_3
-  - anaconda::scikit-learn=0.24.1=py37ha9443f7_0
-  - bioconda::pysam=0.16.0.1=py37hc334e0b_1
   - bioconda::pbcore=2.1.2=py_2
-
+  - conda-forge::matplotlib=3.3.4=py37h89c1867_0
+  - conda-forge::numpy=1.21.6=py37h976b520_0
+  - conda-forge::python=3.7.12=hb7a2778_100_cpython
+  - bioconda::pysam=0.19.1=py37h8fe4cdf_0
+  - bioconda::htslib=1.15.1=h9753748_0
