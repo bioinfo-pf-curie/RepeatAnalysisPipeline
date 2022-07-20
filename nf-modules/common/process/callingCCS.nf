@@ -3,51 +3,51 @@
 */
 
 process callingCCS {
-	//	tag "${meta.id}"
-		//label 'ccs'
-	//	label 'my_pipeline_env'
-		conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
-    label 'medCpu'
-    label 'highMem'
+        //tag "${meta.id}"
+        //label 'ccs'
+        //label 'my_pipeline_env'
+        conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
+        label 'medCpu'
+        label 'highMem'
 
-    input:
-  //  tuple val(name), path(subreadset), val(nbChunks)
-	  tuple val(name), val(subreadsbamFile),val(prefix)
-	  val(nbChunks)
-    val(chunks)
+        input:
+        //  tuple val(name), path(subreadset), val(nbChunks)
+        tuple val(name), val(subreadsbamFile),val(prefix)
+        val(nbChunks)
+        val(chunks)
 
-    output:
-    tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCS
-    tuple val(name), path("*consensusreadset.xml"), emit: xml_after_callingCCS
-    tuple val(name), path("*ccs.report.txt"), emit: report_after_callingCCS
+        output:
+        tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCS
+        tuple val(name), path("*consensusreadset.xml"), emit: xml_after_callingCCS
+        tuple val(name), path("*ccs.report.txt"), emit: report_after_callingCCS
 
-	//	when:
-  //  params.do_Hifi
+        //when:
+        //params.do_Hifi
 
 
     script:
-///    def prefix = subreadset.toString() - ~/(\.subreads.bam)/
+///def prefix = subreadset.toString() - ~/(\.subreads.bam)/
 
-//ligne 33/34 		LocalBam=`find -L ./ -name "*subreads.bam"`
+//ligne 33/34 LocalBam=`find -L ./ -name "*subreads.bam"`
     if (params.nbChunks > 1) {
     """
-   	echo $name
-     ccs ${subreadsbamFile} ${prefix}.${nbChunks}.ccs.consensusreadset.xml \
-	   --disable-heuristics \
-	   --draft-mode full \
-     --chunk ${nbChunks}/${chunks} \
-     --log-level INFO \
-	   -j ${task.cpus} \
-     --report-file ${prefix}.ccs.report.txt
+        echo $name
+        ccs ${subreadsbamFile} ${prefix}.${nbChunks}.ccs.consensusreadset.xml \
+        --disable-heuristics \
+        --draft-mode full \
+        --chunk ${nbChunks}/${chunks} \
+        --log-level INFO \
+        -j ${task.cpus} \
+        --report-file ${prefix}.ccs.report.txt
      """
      } else {
      """
-      ccs ${subreadsbamFile} ${prefix}.ccs.consensusreadset.xml \
-	    --disable-heuristics \
-	    --draft-mode full \
-      --log-level INFO \
-	    -j ${task.cpus} \
-      --report-file ${prefix}.ccs.report.txt
+        ccs ${subreadsbamFile} ${prefix}.ccs.consensusreadset.xml \
+        --disable-heuristics \
+        --draft-mode full \
+        --log-level INFO \
+        -j ${task.cpus} \
+        --report-file ${prefix}.ccs.report.txt
      """
      }
 }

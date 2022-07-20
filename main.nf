@@ -98,9 +98,7 @@ if ( params.metadata ){
 if (params.nbChunks >= 1 && !params.do_Hifi) {
   println params.nbChunks
   nbChunksCh = Channel.of(1..params.nbChunks)
-
-  chunksCh = Channel.from(params.nbChunks)
-
+  chunksCh = Channel.of(params.nbChunks)
 } else if (params.nbChunks > 50) {
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
 } else if (params.nbChunks < 0) {
@@ -112,13 +110,13 @@ if (params.nbChunks >= 1 && !params.do_Hifi) {
  * A VALIDER - Modification de Nicolas S du 11/07 suite au test de PacBioIsoSeq3
  */
 
-  Channel
-    .from(file("${params.samplePlan}"))
-    .splitCsv(header: false)
-    .map{row -> [
-        row[0], row[1],row[2]
-    ]}
-    .set { inputCh }
+Channel
+  .from(file("${params.samplePlan}"))
+  .splitCsv(header: false)
+  .map{row -> [
+      row[0], row[1],row[2]
+  ]}
+  .set { inputCh }
 //   .into{callingCCSXMLCh; extracthifiCh}
 
 
@@ -138,8 +136,9 @@ summary = [
   'Genome' : params.genome,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
-  //'skip_OICCS': params.skip_OICCS,
-  'do_Hifi' : params.do_Hifi,
+  //'skip_OICCS': params.skip_OICCS, /// change into do_Hifi more understandable
+  // if skip_OICCS == true , you need to do callingCCS and deactivate extractHifi, If skip_OICCS == false, activate extractHifi and deactivate callingCCS
+  'do_Hifi' : params.do_Hifi, // new "skip_OICCS" option
   'Nb chunks' : params.nbChunks,
   'Profile' : workflow.profile,
   'OutDir' : params.outDir,
@@ -189,12 +188,12 @@ workflow {
     fastqcMqcCh = Channel.empty()
 
     // subroutines
-      /*
+    /* due to error import markdown in conda env
     outputDocumentation(
       outputDocsCh,
       outputDocsImagesCh
     )
-	*/
+	  */
 
     /*
 	******************************************
@@ -202,7 +201,7 @@ workflow {
 	******************************************
 	*/
 
-//	if(!params.skip_OICCS) {
+//if(!params.skip_OICCS) {
   if (params.do_Hifi) {
 
 	/*
@@ -215,7 +214,7 @@ workflow {
     extracthifi(
       inputCh
       )
-  ChExtractHifiBams = extracthifi.out.bam_after_extracthifi
+    ChExtractHifiBams = extracthifi.out.bam_after_extracthifi
 
 	} else {
 
@@ -225,15 +224,12 @@ workflow {
 	******************************************
 	*/
 
-  //inputCh = inputCh.combine(nbChunksCh)
-
     // PROCESS: callingCCS
     callingCCS(
       //input callingCCS
       inputCh,
       nbChunksCh,
       chunksCh
-
    )//output callingCCS
     ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
 	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
