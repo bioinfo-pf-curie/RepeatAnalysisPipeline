@@ -3,7 +3,7 @@
 */
 
 process extracthifi {
-  tag "${meta.id}"
+  //tag "${meta.id}"
   label 'extracthifi'
   label 'medCpu'
   label 'medMem'
@@ -11,7 +11,7 @@ process extracthifi {
 
   input:
 //  tuple val(name), file(consensusreadset), file(reads), file(reads_pbi) from extracthifiCh
-  tuple val(name), path(inputDir)
+  tuple val(name), path(inputDir), val(prefix)
 
   output:
 //  tuple val(name),file("*.ccs.{bam,bai}") into input_hifiReportCh, input_LimaCh

@@ -96,8 +96,7 @@ if ( params.metadata ){
 
 // CCS options:
 if (params.nbChunks >= 1 && !params.do_Hifi) {
-  nbChunksCh = Channel.from(1..params.nbChunks)
-  //nbChunksCh.subscribe { println "value nbChunksCh: $it" }
+  nbChunksCh = Channel.of(1..params.nbChunks)
   chunksCh = Channel.of(params.nbChunks)
 
 } else if (params.nbChunks > 50) {
@@ -207,11 +206,12 @@ workflow {
 
 	/*
 	******************************************
-    *  STEP 1.A : ExtractHifi            	 *
+  *  STEP 1.A : ExtractHifi             	 *
 	******************************************
 	*/
 
     // PROCESS: ExtractHifi
+    // Process never tested because, no input file to test
     extracthifi(
       inputCh
       )
@@ -221,16 +221,17 @@ workflow {
 
 	/*
 	******************************************
-    *  STEP 1.B : callingCCS            	 *
+  *  STEP 1.B.1 : callingCCS            	 *
 	******************************************
 	*/
-  //  nbChunksCh = nbChunksCh.subscribe { println "value nbChunksCh: $it" }
 
+   callingCCSCh = inputCh.combine(nbChunksCh).dump(tag:'chunks')
     // PROCESS: callingCCS
     callingCCS(
       //input callingCCS
-      inputCh,
-      nbChunksCh,
+  //    inputCh,
+  //    nbChunksCh,
+      callingCCSCh,
       chunksCh
    )//output callingCCS
     ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
@@ -238,6 +239,25 @@ workflow {
 	  ChReport = callingCCS.out.report_after_callingCCS
 
 	}
+  /*
+	*********************************************************
+  *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
+	*********************************************************
+	*/
+
+  mergingCCS(
+    //input mergingCCS
+  )//output mergingCCS
+
+  /*
+  *********************************
+  *  STEP 1.C : CCS report        *
+  ********************************
+  */
+
+
+
+
 
 } //end Workflow
 
