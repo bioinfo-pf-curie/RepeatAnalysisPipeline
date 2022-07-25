@@ -96,9 +96,10 @@ if ( params.metadata ){
 
 // CCS options:
 if (params.nbChunks >= 1 && !params.do_Hifi) {
-  println params.nbChunks
-  nbChunksCh = Channel.of(1..params.nbChunks)
+  nbChunksCh = Channel.from(1..params.nbChunks)
+  //nbChunksCh.subscribe { println "value nbChunksCh: $it" }
   chunksCh = Channel.of(params.nbChunks)
+
 } else if (params.nbChunks > 50) {
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
 } else if (params.nbChunks < 0) {
@@ -114,7 +115,7 @@ Channel
   .from(file("${params.samplePlan}"))
   .splitCsv(header: false)
   .map{row -> [
-      row[0], row[1],row[2]
+      row[0], file(row[1]), row[2]
   ]}
   .set { inputCh }
 //   .into{callingCCSXMLCh; extracthifiCh}
@@ -223,6 +224,7 @@ workflow {
     *  STEP 1.B : callingCCS            	 *
 	******************************************
 	*/
+  //  nbChunksCh = nbChunksCh.subscribe { println "value nbChunksCh: $it" }
 
     // PROCESS: callingCCS
     callingCCS(

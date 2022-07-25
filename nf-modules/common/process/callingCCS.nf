@@ -11,10 +11,12 @@ process callingCCS {
         label 'highMem'
 
         input:
-        //  tuple val(name), path(subreadset), val(nbChunks)
-        tuple val(name), val(subreadsbamFile),val(prefix)
+      //    tuple val(name), val(subreadsbamFile), val(prefix), val(nbChunks)
+    //    tuple val(name), path(subreadsbamFile), val(prefix)
+        tuple val(name), path(inputDir), val(prefix)
         val(nbChunks)
         val(chunks)
+      //  each nbCk from 1..nbchunks
 
         output:
         tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCS
@@ -26,13 +28,27 @@ process callingCCS {
 
 
     script:
-///def prefix = subreadset.toString() - ~/(\.subreads.bam)/
+    ///def prefix = subreadset.toString() - ~/(\.subreads.bam)/
 
-//ligne 33/34 LocalBam=`find -L ./ -name "*subreads.bam"`
+    //ligne 33/34 LocalBam=`find -L ./ -name "*subreads.bam"`
+
+
+    /*
+    echo "Because $params.nbChunks > 1, launch command ccs for sample '$name' with '${nbChunks}'"
+    cd $inputDir
+    echo "move $inputDir"
+    subreadsbamFile=`find -L ./ -name "*.subreads.bam"`
+    echo " bam file: \$subreadsbamFile"
+    ccs
+
+    */
     if (params.nbChunks > 1) {
     """
-        echo $name
-        ccs ${subreadsbamFile} ${prefix}.${nbChunks}.ccs.consensusreadset.xml \
+        echo "Because $params.nbChunks > 1, launch command ccs for sample '$name' with '${nbChunks}'"
+
+        subreadsbamFile=`find -L ./ -name "*.subreads.bam"`
+        echo " bam file: \$subreadsbamFile"
+        ccs \$subreadsbamFile ${prefix}.${nbChunks}.ccs.consensusreadset.xml \
         --disable-heuristics \
         --draft-mode full \
         --chunk ${nbChunks}/${chunks} \
@@ -42,7 +58,10 @@ process callingCCS {
      """
      } else {
      """
-        ccs ${subreadsbamFile} ${prefix}.ccs.consensusreadset.xml \
+        echo "Other option, launch command ccs without chunks"
+        subreadsbamFile=`find -L ./ -name "*.subreads.bam"`
+        echo " bam file: \$subreadsbamFile"
+        ccs \$subreadsbamFile ${prefix}.ccs.consensusreadset.xml \
         --disable-heuristics \
         --draft-mode full \
         --log-level INFO \
