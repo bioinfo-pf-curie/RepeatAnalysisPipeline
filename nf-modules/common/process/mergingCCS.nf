@@ -14,6 +14,17 @@
   pbindex CCS/${prefix}.ccs.bam
 */
 
+/*
+readlink -f ${params.outDir}CCS/${prefix}.*.ccs.bam > list_bamfile.fofn
+echo "mergeCCS for $name with pbmerge"
+pbmerge -o ${prefix}_merged.ccs.bam list_bamfile.fofn
+echo "create index with pbindex"
+pbindex ${prefix}_merged.ccs.bam
+echo "done"
+
+*/
+
+// Remarks : pbindex build automatically with pbmerge
 
 process mergingCCS {
   //tag "${meta.id}"
@@ -35,8 +46,8 @@ process mergingCCS {
 
   """
   echo "mergeCCS for $name with pbmerge"
-  pbmerge -o CCS/${prefix}.ccs.bam CCS/${prefix}.*.ccs.bam
-  echo "build new index for $name with pbindex"
-  pbindex CCS/${prefix}.ccs.bam
+  pbmerge -o ${prefix}_merged.ccs.bam ${params.outDir}CCS/${prefix}.*.ccs.bam
+  echo "create index with pbindex"
+  echo "done"
   """
 }

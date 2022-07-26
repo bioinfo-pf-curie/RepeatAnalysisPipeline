@@ -245,6 +245,7 @@ workflow {
   	*********************************************************
   	*/
 
+
     mergingCCS(
       //input mergingCCS
       inputCh,
@@ -265,7 +266,7 @@ workflow {
   /*
    *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
   */
-  /*
+ /*
   ccsReport(
     //input mergingCCS
     ChinputCcsReport,
