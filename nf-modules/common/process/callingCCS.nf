@@ -2,6 +2,42 @@
  * Generate CCS
 */
 
+
+/*
+
+qsub_ccs.sh
+
+
+cd /data/kdi_prod/project_result/1420/01.00/NGS21-3896
+path="/data/kdi_prod/project_result/1420/01.00/NGS21-3896"
+subreads="/data/kdi_prod/dataset_all/2014745/export/user/D01/m64155e_211218_054309.subreads.bam"
+prefix="m64155e_211218_054309"
+
+mkdir ${prefix}
+mkdir CCS
+for i in `seq 1 10`;
+do
+ echo "#PBS -l nodes=1:ppn=8,mem=20gb,walltime=140:00:00" > ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "#PBS -m ae"  >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "#PBS -j eo" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "#PBS -N chunkccs_NGS21-3896" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+# echo "#PBS -q batch" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "#PBS -q dev" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "#PBS -V" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "#PBS -t 1" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "export PATH=/bioinfo/local/build/Centos/miniconda/miniconda3-4.7.10/bin:$PATH" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "source activate ~/work/envs_conda/test26_isoseq3" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "cd ${path}/CCS" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+ echo "ccs ${subreads} ${prefix}.${i}.ccs.consensusreadset.xml --disable-heuristics --draft-mode full --chunk $i/10 --log-level INFO -j 8 --report-file ${prefix}.ccs.report.txt" >> ${prefix}/${prefix}.chunk_$i.ccs.qsub
+
+ qsub ${prefix}/${prefix}.chunk_$i.ccs.qsub
+done
+
+
+*/
+
+
+
 process callingCCS {
       //  tag "${meta.id}"
         //label 'ccs'

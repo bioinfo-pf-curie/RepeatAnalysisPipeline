@@ -95,7 +95,7 @@ if ( params.metadata ){
 
 
 // CCS options:
-if (params.nbChunks >= 1 && !params.do_Hifi) {
+if (params.nbChunks >= 1 && !params.do_extractHifi) {
   nbChunksCh = Channel.of(1..params.nbChunks)
   chunksCh = Channel.of(params.nbChunks)
 
@@ -136,9 +136,9 @@ summary = [
   'Genome' : params.genome,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
-  //'skip_OICCS': params.skip_OICCS, /// change into do_Hifi more understandable
+  //'skip_OICCS': params.skip_OICCS, /// change into do_extractHifi more understandable
   // if skip_OICCS == true , you need to do callingCCS and deactivate extractHifi, If skip_OICCS == false, activate extractHifi and deactivate callingCCS
-  'do_Hifi' : params.do_Hifi, // new "skip_OICCS" option
+  'do_extractHifi' : params.do_extractHifi, // new "skip_OICCS" option
   'Nb chunks' : params.nbChunks,
   'Profile' : workflow.profile,
   'OutDir' : params.outDir,
@@ -172,7 +172,8 @@ include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVer
 include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
 include { extracthifi } from './nf-modules/common/process/extracthifi'
 include { callingCCS } from './nf-modules/common/process/callingCCS'
-
+include { mergingCCS } from './nf-modules/common/process/mergingCCS'
+include { ccsReport } from './nf-modules/common/process/ccsReport'
 
 /*
 =====================================
@@ -185,7 +186,7 @@ workflow {
 
   main:
     // Init Channels
-    fastqcMqcCh = Channel.empty()
+  //  fastqcMqcCh = Channel.empty()
 
     // subroutines
     /* due to error import markdown in conda env
@@ -202,7 +203,7 @@ workflow {
 	*/
 
 //if(!params.skip_OICCS) {
-  if (params.do_Hifi) {
+  if (params.do_extractHifi) {
 
 	/*
 	******************************************
@@ -215,7 +216,7 @@ workflow {
     extracthifi(
       inputCh
       )
-    ChExtractHifiBams = extracthifi.out.bam_after_extracthifi
+    ChinputCcsReport = extracthifi.out.bam_after_extracthifi
 
 	} else {
 
@@ -238,25 +239,39 @@ workflow {
 	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
 	  ChReport = callingCCS.out.report_after_callingCCS
 
-	}
-  /*
-	*********************************************************
-  *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
-	*********************************************************
-	*/
+    /*
+  	*********************************************************
+    *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
+  	*********************************************************
+  	*/
 
-  mergingCCS(
-    //input mergingCCS
-  )//output mergingCCS
+    mergingCCS(
+      //input mergingCCS
+      inputCh,
+      ChchunksCCSBams
+    )//output mergingCCS
+    ChinputCcsReport = mergingCCS.out.bam_after_mergeCCS
+
+
+
+	} // end if (params.do_extractHifi) else ...
+
 
   /*
   *********************************
   *  STEP 1.C : CCS report        *
   ********************************
   */
-
-
-
+  /*
+   *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
+  */
+  /*
+  ccsReport(
+    //input mergingCCS
+    ChinputCcsReport,
+  )//output mergingCCS
+  ChCcsReport = ccsReport.out.report_after_ccsReport
+*/
 
 
 } //end Workflow

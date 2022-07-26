@@ -1,7 +1,7 @@
 # RepeatAnalysisPipeline
 
 Pipeline for Repeat Analyis from PacBio long read like in DM1 Project.
-Based on PacBioIsoSeq3 (https://gitlab.curie.fr/data-analysis/pacbioisoseq3) and DM1_repeat (https://gitlab.curie.fr/bba-analysis/dm1_repeat) writting by @talaeita 
+Based on PacBioIsoSeq3 (https://gitlab.curie.fr/data-analysis/pacbioisoseq3) and DM1_repeat (https://gitlab.curie.fr/bba-analysis/dm1_repeat) writting by @talaeita
 
 [![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A519.10.0-brightgreen.svg)](https://www.nextflow.io/)
 [![Install with](https://anaconda.org/anaconda/conda-build/badges/installer/conda.svg)](https://conda.anaconda.org/anaconda)
@@ -12,11 +12,11 @@ Based on PacBioIsoSeq3 (https://gitlab.curie.fr/data-analysis/pacbioisoseq3) and
 
 Aim : writting a previous analysis in DM1_repeat in pipeline format according to nextflow-template with dsl 2 and geniac
 
-Pipeline developped to assess the expansions of repeated CTG triplets in Steinert's myotonic dystrophy (DM1: neuromuscular disease). 
+Pipeline developped to assess the expansions of repeated CTG triplets in Steinert's myotonic dystrophy (DM1: neuromuscular disease).
 
 ## Pipeline summary
 
-According to PacBio [`RepeatAnalysisTools`](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools) and previous analysis maded by @talaeita, this pipeline contains 3 steps : 
+According to PacBio [`RepeatAnalysisTools`](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools) and previous analysis maded by @talaeita, this pipeline contains 3 steps :
 1. CCS / HiFi : Generate CCS or extractHiFi if they are generated on the instrument Sequel IIe  ([`CCS`](https://github.com/PacificBiosciences/ccs)) / ([`extracthifi`](https://github.com/PacificBiosciences/extracthifi))
 2. Demultiplexing ([`lima`](https://lima.how/))
 3. Alignment ([`Minimap2`](https://github.com/lh3/minimap2)) / ([`pbmm2`](https://github.com/PacificBiosciences/pbmm2))
@@ -52,7 +52,7 @@ Usage:
         -name 'NAME'                    Name for the pipeline run. If not specified, Nextflow will automatically generate a random mnemonic
 ====================================                                 
     Skip options:
-        --skip_OICCS                  Disable automatic HiFi reads generation with Sequel IIe
+        --do_extractHifi                Do automatic HiFi reads generation with Sequel IIe
 
 ====================================
     Available Profiles
@@ -60,7 +60,7 @@ Usage:
         -profile conda                  Build a new conda environment before running the pipeline
         -profile multiconda             Build a new conda environment per process before running the pipeline.
                                         Use `--condaCacheDir` to define the conda cache path.
-                                   
+
         -profile condaPath              Use a pre-build conda environment already installed on our cluster
         -profile docker                 Use the Docker images for each process
         -profile singularity            Use the Singularity images for each process

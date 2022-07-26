@@ -157,7 +157,7 @@
     },
 
     {
-      "name": "do_Hifi",
+      "name": "do_extractHifi",
       "label": "Do Extract Hifi",
       "usage": "Do automatic HiFi reads generation for Sequel IIe",
       "type": "boolean",
