@@ -5,6 +5,7 @@
 
 /*
 
+Tina file :
 qsub_ccs.sh
 
 
@@ -36,63 +37,51 @@ done
 
 */
 
-
-
 process callingCCS {
-      //  tag "${meta.id}"
-        //label 'ccs'
-        conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
-        label 'medCpu'
-        label 'highMem'
+  //  tag "${meta.id}"
+  //label 'ccs'
+  conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
+  label 'medCpu'
+  label 'highMem'
 
-        input:
-      //    tuple val(name), val(subreadsbamFile), val(prefix), val(nbChunks)
-    //    tuple val(name), path(subreadsbamFile), val(prefix)
-      //  tuple val(name), path(inputDir), val(prefix)
-      //  val(nbChunks)
-        tuple val(name), path(inputDir), val(prefix), val(nbChunks)
-        val(chunks)
+  input:
+    tuple val(meta),path(inputDir),val(nbChunks)
+    val(chunks)
 
-        output:
-        tuple val(name), path("*.ccs.bam") , emit: bam_after_callingCCS
-        tuple val(name), path("*consensusreadset.xml"), emit: xml_after_callingCCS
-        tuple val(name), path("*ccs.report.txt"), emit: report_after_callingCCS
+  output:
+    tuple val(meta), path("*.ccs.bam") , emit: bam_after_callingCCS
+    tuple val(meta), path("*consensusreadset.xml"), emit: xml_after_callingCCS
+    tuple val(meta), path("*ccs.report.txt"), emit: report_after_callingCCS
 
-        //when:
-        //params.do_Hifi
+  when:
+    !params.do_extractHifi
 
-
-    script:
-    ///def prefix = subreadset.toString() - ~/(\.subreads.bam)/
-
-    //ligne 33/34 LocalBam=`find -L ./ -name "*subreads.bam"`
-
+  script:
 
     if (params.nbChunks > 1) {
     """
-        echo "Because $params.nbChunks > 1, launch command ccs for sample '$name' with '${nbChunks}'"
-
+        echo "Because $params.nbChunks > 1, launch command ccs for sample '${meta.id}' with '${nbChunks}'"
         subreadsbamFile=`find -L ./ -name "*.subreads.bam"`
         echo " bam file: \$subreadsbamFile"
-        ccs \$subreadsbamFile ${prefix}.${nbChunks}.ccs.consensusreadset.xml \
+        ccs \$subreadsbamFile ${meta.prefix}.${nbChunks}.ccs.consensusreadset.xml \
         --disable-heuristics \
         --draft-mode full \
-        --chunk ${nbChunks}/${chunks} \
+        --chunk ${nbChunks}/${chunks[0]} \
         --log-level INFO \
         -j ${task.cpus} \
-        --report-file ${prefix}.ccs.report.txt
+        --report-file ${meta.prefix}.ccs.report.txt
      """
      } else {
      """
         echo "Other option, launch command ccs without chunks"
         subreadsbamFile=`find -L ./ -name "*.subreads.bam"`
         echo " bam file: \$subreadsbamFile"
-        ccs \$subreadsbamFile ${prefix}.ccs.consensusreadset.xml \
+        ccs \$subreadsbamFile ${meta.prefix}.ccs.consensusreadset.xml \
         --disable-heuristics \
         --draft-mode full \
         --log-level INFO \
         -j ${task.cpus} \
-        --report-file ${prefix}.ccs.report.txt
+        --report-file ${meta.prefix}.ccs.report.txt
      """
      }
 }

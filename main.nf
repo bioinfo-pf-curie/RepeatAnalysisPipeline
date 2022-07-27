@@ -113,10 +113,11 @@ if (params.nbChunks >= 1 && !params.do_extractHifi) {
 Channel
   .from(file("${params.samplePlan}"))
   .splitCsv(header: false)
-  .map{row -> [
-      row[0], file(row[1]), row[2]
-  ]}
-  .set { inputCh }
+  .map{row ->
+      meta = [id:row[0], prefix:row[2]]
+      return [meta, file(row[1])]
+  }.set { inputCh }
+inputCh.view()
 //   .into{callingCCSXMLCh; extracthifiCh}
 
 
@@ -213,6 +214,7 @@ workflow {
 
     // PROCESS: ExtractHifi
     // Process never tested because, no input file to test
+
     extracthifi(
       inputCh
       )
@@ -226,14 +228,14 @@ workflow {
 	******************************************
 	*/
 
-   callingCCSCh = inputCh.combine(nbChunksCh).dump(tag:'chunks')
+   callingCCSCh = inputCh.combine(nbChunksCh)
+   callingCCSCh.view()
+
     // PROCESS: callingCCS
     callingCCS(
       //input callingCCS
-  //    inputCh,
-  //    nbChunksCh,
       callingCCSCh,
-      chunksCh
+      chunksCh.collect()
    )//output callingCCS
     ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
 	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
@@ -245,11 +247,13 @@ workflow {
   	*********************************************************
   	*/
 
+    ChInputMergingCCSBam = ChchunksCCSBams.groupeTuple()
+    ChInputMergingCCSXml = ChchunksCCSConsensusReadSet.groupTuple()
 
     mergingCCS(
       //input mergingCCS
-      inputCh,
-      ChchunksCCSBams
+      ChInputMergingCCSBam,
+      ChInputMergingCCSXml
     )//output mergingCCS
     ChinputCcsReport = mergingCCS.out.bam_after_mergeCCS
 
@@ -266,13 +270,13 @@ workflow {
   /*
    *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
   */
- /*
+
   ccsReport(
     //input mergingCCS
     ChinputCcsReport,
   )//output mergingCCS
   ChCcsReport = ccsReport.out.report_after_ccsReport
-*/
+
 
 
 } //end Workflow

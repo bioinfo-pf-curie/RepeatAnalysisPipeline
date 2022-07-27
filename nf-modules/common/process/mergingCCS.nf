@@ -34,19 +34,20 @@ process mergingCCS {
   label 'medMem'
 
   input:
-
-  tuple val(name), path(inputDir), val(prefix)
-  tuple val(name), path(bams)
+    tuple val(meta),path(bams)
+    tuple val(meta),path(xml)
 
   output:
+    tuple val(meta),path("*.ccs.{bam,bam.pbi}"), emit : bam_after_mergeCCS
 
-  tuple val(name),path("*.ccs.{bam,pbi}"), emit : bam_after_mergeCCS
+  when:
+    !params.do_extractHifi
 
   script:
 
   """
-  echo "mergeCCS for $name with pbmerge"
-  pbmerge -o ${prefix}_merged.ccs.bam ${params.outDir}CCS/${prefix}.*.ccs.bam
+  echo "mergeCCS for ${meta.id} with pbmerge"
+  pbmerge -o ${meta.prefix}_merged.ccs.bam ${params.outDir}CCS/${meta.prefix}.*.ccs.bam
   echo "create index with pbindex"
   echo "done"
   """
