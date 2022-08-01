@@ -3,8 +3,8 @@
 */
 
 process ccsReport {
-  //label 'python'
-  conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/python'
+  //label 'ccsReport'
+  conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccsReport'
   label 'lowCpu'
   label 'medMem'
 
