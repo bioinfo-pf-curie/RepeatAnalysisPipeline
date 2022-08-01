@@ -105,6 +105,16 @@ if (params.nbChunks >= 1 && !params.do_extractHifi) {
   exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
 }
 
+// Barcodeset - lima
+if (params.barcode){
+  Channel
+    .fromPath(params.barcode, checkIfExists: true)
+    .set{barcodeLimaCh; barcodeRefineCh }
+} else {
+  exit 1, "Please set path to fasta or barcodeset file"
+}
+
+
 //Input files
 /*
  * A VALIDER - Modification de Nicolas S du 11/07 suite au test de PacBioIsoSeq3
@@ -175,6 +185,7 @@ include { extracthifi } from './nf-modules/common/process/extracthifi'
 include { callingCCS } from './nf-modules/common/process/callingCCS'
 include { mergingCCS } from './nf-modules/common/process/mergingCCS'
 include { ccsReport } from './nf-modules/common/process/ccsReport'
+include { removePrimers } from './nf-modules/common/process/removePrimers'
 
 /*
 =====================================
@@ -256,7 +267,7 @@ workflow {
       ChInputMergingCCSXml
     )//output mergingCCS
     ChinputCcsReport = mergingCCS.out.bam_after_mergeCCS
-
+    ChinputRemovePrimers = mergingCCS.out.bam_after_mergeCCS
 
 
 	} // end if (params.do_extractHifi) else ...
@@ -271,11 +282,32 @@ workflow {
    *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
   */
 
+/* Issue #6 erreur env conda . import pandas
   ccsReport(
     //input mergingCCS
     ChinputCcsReport,
   )//output mergingCCS
   ChCcsReport = ccsReport.out.report_after_ccsReport
+*/
+
+
+/*
+********************************************************
+*  STEP 2.A : Primer Removal and demultiplexing        *
+********************************************************
+*/
+/*
+ *  From PacBioIsoSeq3 removePrimers
+*/
+
+  removePrimers(
+    //input removePrimers
+    ChinputRemovePrimers,
+    ChBarcode = barcodeLimaCh.collect()
+    )//output removePrimers
+
+
+
 
 
 

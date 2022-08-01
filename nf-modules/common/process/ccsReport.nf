@@ -3,7 +3,7 @@
 */
 
 process ccsReport {
-  //label 'ccsReport'
+//  label 'ccsReport'
   conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccsReport'
   label 'lowCpu'
   label 'medMem'
@@ -16,6 +16,6 @@ process ccsReport {
 
   script:
   """
-  ccsReport.py --ccs ${meta.prefix}.ccs.bam --n ${meta.prefix}
+  ccsReport.py --ccs ${meta.prefix}_merged.ccs.bam --n ${meta.prefix}
   """
 }
