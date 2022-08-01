@@ -247,7 +247,7 @@ workflow {
   	*********************************************************
   	*/
 
-    ChInputMergingCCSBam = ChchunksCCSBams.groupeTuple()
+    ChInputMergingCCSBam = ChchunksCCSBams.groupTuple()
     ChInputMergingCCSXml = ChchunksCCSConsensusReadSet.groupTuple()
 
     mergingCCS(
