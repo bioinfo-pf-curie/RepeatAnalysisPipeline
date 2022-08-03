@@ -105,15 +105,23 @@ if (params.nbChunks >= 1 && !params.do_extractHifi) {
   exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
 }
 
-// Barcodeset - lima
-if (params.barcode){
+// Barcodeset - First lima - removePrimers process
+if (params.barcodeFirstLima){
   Channel
-    .fromPath(params.barcode, checkIfExists: true)
-    .set{ barcodeLimaCh }
+    .fromPath(params.barcodeFirstLima, checkIfExists: true)
+    .set{ barcodeFirstLimaCh }
 } else {
-  exit 1, "Please set path to fasta or barcodeset file"
+  exit 1, "Please set path to fasta or barcodeset file for first Lima step"
 }
 
+// Barcodeset - Second lima - secondLima process
+if (params.barcodeSecondLima){
+  Channel
+    .fromPath(params.barcodeSecondLima, checkIfExists: true)
+    .set{ barcodeSecondLimaCh }
+} else {
+  exit 1, "Please set path to fasta or barcodeset file for second Lima step"
+}
 
 //Input files
 /*
@@ -146,7 +154,8 @@ summary = [
   'Metadata': params.metadata,
   'Sampleplan' : params.samplePlan ?: null,
   'Genome' : params.genome,
-  'Barcode': params.barcode,
+  'BarcodeFirstLima': params.barcodeFirstLima,
+  'BarcodeSecondLima': params.barcodeSecondLima,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
   //'skip_OICCS': params.skip_OICCS, /// change into do_extractHifi more understandable
@@ -182,12 +191,13 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
-include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-include { extracthifi } from './nf-modules/common/process/extracthifi'
-include { callingCCS } from './nf-modules/common/process/callingCCS'
-include { mergingCCS } from './nf-modules/common/process/mergingCCS'
-include { ccsReport } from './nf-modules/common/process/ccsReport'
-include { removePrimers } from './nf-modules/common/process/lima'
+include { outputDocumentation } from './nf-modules/common/process/outputDocumentation' // failed
+include { extracthifi } from './nf-modules/common/process/extracthifi' // no tested
+include { callingCCS } from './nf-modules/common/process/callingCCS'  // success 01/08
+include { mergingCCS } from './nf-modules/common/process/mergingCCS' // success 01/08
+include { ccsReport } from './nf-modules/common/process/ccsReport' // failed  01/08
+include { removePrimers } from './nf-modules/common/process/lima' // success 02/08
+include { secondLima } from './nf-modules/common/process/secondLima' // test 03/08
 
 /*
 =====================================
@@ -224,6 +234,9 @@ workflow {
   *  STEP 1.A : ExtractHifi             	 *
 	******************************************
 	*/
+  /*
+  * From PacBioIsoSeq3 extractHifi
+  */
 
     // PROCESS: ExtractHifi
     // Process never tested because, no input file to test
@@ -240,6 +253,9 @@ workflow {
   *  STEP 1.B.1 : callingCCS            	 *
 	******************************************
 	*/
+  /*
+  * From PacBioIsoSeq3 callingCCS  and Gilab DM1_repeat
+  */
 
    callingCCSCh = inputCh.combine(nbChunksCh)
    callingCCSCh.view()
@@ -259,6 +275,9 @@ workflow {
     *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
   	*********************************************************
   	*/
+    /*
+    * From PacBioIsoSeq3 mergingCCS  and Gilab DM1_repeat
+    */
 
     ChInputMergingCCSBam = ChchunksCCSBams.groupTuple()
     ChInputMergingCCSXml = ChchunksCCSConsensusReadSet.groupTuple()
@@ -290,25 +309,43 @@ workflow {
     ChinputCcsReport,
   )//output mergingCCS
   ChCcsReport = ccsReport.out.report_after_ccsReport
-*/
+   */
 
 
 /*
 ********************************************************
 *  STEP 2.A : Primer Removal and demultiplexing        *
+*               Lima step one                          *
 ********************************************************
 */
 /*
- *  From PacBioIsoSeq3 removePrimers
+ *  From PacBioIsoSeq3 removePrimers and Gilab DM1_repeat
 */
 
   removePrimers(
     //input removePrimers
     ChinputRemovePrimers,
-    ChBarcode = barcodeLimaCh.collect()
+    ChBarcode = barcodeFirstLimaCh.collect()
     )//output removePrimers
+    ChinputSecondLima = removePrimers.out.bam_pbi_after_lima
 
 
+/*
+********************************************************
+*  STEP 2.B : Primer Removal and demultiplexing        *
+********************************************************
+*/
+
+/*
+*  From PacBioIsoSeq3 removePrimers and Gilab DM1_repeat
+*/
+
+  secondLima(
+    //input removePrimers
+    ChinputSecondLima,
+    ChBarcodeSecLima = barcodeSecondLimaCh.collect()
+    )//output removePrimers
+    ChinputMapping = secondLima.out.xml_after_second_lima
 
 
 

@@ -87,9 +87,9 @@
     },
 
     {
-      "name": "barcode",
+      "name": "barcodeFirstLima",
       "label": "'BARCODESET'",
-      "usage": "Path to fasta or barcodeset file",
+      "usage": "Path to fasta or barcodeset file for first Lima step",
       "type": "path",
       "choices": [],
       "nargs": "+",
@@ -99,6 +99,22 @@
       "arity": 0,
       "group": "Primer removal"
     },
+
+    {
+      "name": "barcodeSecondLima",
+      "label": "'BARCODESET'",
+      "usage": "Path to fasta or barcodeset file for second lima step",
+      "type": "path",
+      "choices": [],
+      "nargs": "+",
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
+      "arity": 0,
+      "group": "Primer removal"
+    },
+
+
 
     {
       "name": "outDir",

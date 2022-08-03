@@ -1,7 +1,8 @@
 /**************************************
  * Lima
  * Which parameters to use?????? Tina used several without explanation... see folder /data/kdi_prod/project_result/1420/01.00/ and all qsub_lima.sh ...
- * Second question : why two lima step ? see folder /data/kdi_prod/project_result/1420/01.00/ and qsub_lima_sec.sh
+ * parameters used : qsub_lima in gitlab dm1_repeat BBA
+ * Second question : why two lima step ? see folder /data/kdi_prod/project_result/1420/01.00/ and qsub_lima_sec.sh --> because two barcode file ?
 */
 
 /*

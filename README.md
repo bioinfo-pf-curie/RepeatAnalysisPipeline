@@ -44,7 +44,8 @@ Usage:
         --nbChunks [int]                Parallelize CCS via chunk.
 ====================================
     Primer removal:
-        --barcode  'BARCODESET'         Path to fasta or barcodeset file
+        --barcodeFirstLima   'BARCODESET'        Path to fasta or barcodeset file for First Lima step
+        --barcodeSecondLima  'BARCODESET'        Path to fasta or barcodeset file for Second Lima step        
 ====================================
     Other options:
         --outDir 'PATH'                 The output directory where the results will be saved
