@@ -109,7 +109,7 @@ if (params.nbChunks >= 1 && !params.do_extractHifi) {
 if (params.barcode){
   Channel
     .fromPath(params.barcode, checkIfExists: true)
-    .set{barcodeLimaCh; barcodeRefineCh }
+    .set{ barcodeLimaCh }
 } else {
   exit 1, "Please set path to fasta or barcodeset file"
 }
@@ -126,7 +126,8 @@ Channel
   .map{row ->
       meta = [id:row[0], prefix:row[2]]
       return [meta, file(row[1])]
-  }.set { inputCh }
+  }
+  .set { inputCh }
 inputCh.view()
 //   .into{callingCCSXMLCh; extracthifiCh}
 
@@ -145,6 +146,7 @@ summary = [
   'Metadata': params.metadata,
   'Sampleplan' : params.samplePlan ?: null,
   'Genome' : params.genome,
+  'Barcode': params.barcode,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
   //'skip_OICCS': params.skip_OICCS, /// change into do_extractHifi more understandable
@@ -185,7 +187,7 @@ include { extracthifi } from './nf-modules/common/process/extracthifi'
 include { callingCCS } from './nf-modules/common/process/callingCCS'
 include { mergingCCS } from './nf-modules/common/process/mergingCCS'
 include { ccsReport } from './nf-modules/common/process/ccsReport'
-include { removePrimers } from './nf-modules/common/process/removePrimers'
+include { removePrimers } from './nf-modules/common/process/lima'
 
 /*
 =====================================

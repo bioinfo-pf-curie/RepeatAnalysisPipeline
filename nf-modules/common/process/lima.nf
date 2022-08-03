@@ -1,5 +1,7 @@
 /**************************************
  * Lima
+ * Which parameters to use?????? Tina used several without explanation... see folder /data/kdi_prod/project_result/1420/01.00/ and all qsub_lima.sh ...
+ * Second question : why two lima step ? see folder /data/kdi_prod/project_result/1420/01.00/ and qsub_lima_sec.sh
 */
 
 /*
@@ -68,33 +70,34 @@ lima --ccs --same --split-bam-named --peek-guess --guess 70 --min-score 90 --min
 
 process removePrimers {
     label 'lima'
-    conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/lima'
+//    conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/lima'
     label 'medCpu'
     label 'minMem'
 
-    publishDir "${params.outDir}/lima", mode: 'copy'
 
     input:
-    tuple val(meta), file(ccs) from input_LimaCh
-    file(barcode) from barcodeLimaCh.collect()
+    tuple val(meta), path(ccs)
+    file(barcode)
 
     output:
-    tuple val(meta), file("*.fl.*")
-    tuple val(meta), file("*.fl.*.{bam,pbi}")
-    tuple val(meta), file("*.fl.datastore.consensusreadset.xml")
+    tuple val(meta), path("*.{bam,pbi}"), emit: bam_pbi_after_lima
+    tuple val(meta), path("*.consensusreadset.xml"), emit: xml_after_lima
+    tuple val(meta),path ("*.{json,lima.*}"), emit : files_after_lima
 
     script:
-    /*lima --ccs --same --split-bam-named --peek-guess CCS/${prefix}.ccs.bam ${barcode} lima_0/demux.${prefix}.CCS.bam */
+    /*lima --ccs --same --split-bam-named --peek-guess --guess 65 --min-score 80 --min-ref-span 0.5 --min-scoring-regions 2 CCS/${prefix}.ccs.bam ${barcode} lima_1/demux.${prefix}.CCS.bam */
 
     """
-    mkdir lima_0
     lima --ccs \
          --same \
          --split-bam-named \
          --peek-guess \
-         mergeCCS/${meta.prefix}.ccs.bam \
+         --guess 65 \
+         --min-score 80 \
+         --min-ref-span 0.5 \
+         --min-scoring-regions 2\
+         ${params.outDir}mergeCCS/${meta.prefix}_merged.ccs.bam\
          $barcode \
-         lima_0/${meta.prefix}.fl.datastore.json \
-
+         demux.${meta.prefix}.CCS.bam
     """
   }
