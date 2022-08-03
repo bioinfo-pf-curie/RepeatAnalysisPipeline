@@ -57,10 +57,24 @@ include {checkAlignmentPercent} from './lib/functions'
 if (!params.genome){
   exit 1, "No genome provided. The --genome option is mandatory"
 }
-
 if (params.genomes && params.genome && !params.genomes.containsKey(params.genome)) {
   exit 1, "The provided genome '${params.genome}' is not available in the genomes file. Currently the available genomes are ${params.genomes.keySet().join(", ")}"
 }
+
+params.fasta = NFTools.getGenomeAttribute(params, 'fasta')
+
+
+if ( params.fasta ){
+  Channel
+  .fromPath ( params.fasta )
+  .ifEmpty { exit 1, "Genome fasta file not found : ${params.fasta}"}.collect()
+  .set { ChFasta }
+}else {
+  ChFasta = Channel.empty()
+}
+
+
+
 
 // Initialize variable from the genome.conf file
 //params.bowtie2Index = NFTools.getGenomeAttribute(params, 'bowtie2')
@@ -154,6 +168,7 @@ summary = [
   'Metadata': params.metadata,
   'Sampleplan' : params.samplePlan ?: null,
   'Genome' : params.genome,
+  'Fasta' : params.fasta,
   'BarcodeFirstLima': params.barcodeFirstLima,
   'BarcodeSecondLima': params.barcodeSecondLima,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
@@ -197,8 +212,8 @@ include { callingCCS } from './nf-modules/common/process/callingCCS'  // success
 include { mergingCCS } from './nf-modules/common/process/mergingCCS' // success 01/08
 include { ccsReport } from './nf-modules/common/process/ccsReport' // failed  01/08
 include { removePrimers } from './nf-modules/common/process/lima' // success 02/08
-include { secondLima } from './nf-modules/common/process/secondLima' // test 03/08
-
+include { secondLima } from './nf-modules/common/process/secondLima' // success 03/08
+include { mapping } from './nf-modules/common/process/mapping' // test 03/08
 /*
 =====================================
             WORKFLOW
@@ -305,9 +320,9 @@ workflow {
 
 /* Issue #6 erreur env conda . import pandas
   ccsReport(
-    //input mergingCCS
+    //input ccsReport
     ChinputCcsReport,
-  )//output mergingCCS
+  )//output ccsReport
   ChCcsReport = ccsReport.out.report_after_ccsReport
    */
 
@@ -341,12 +356,30 @@ workflow {
 */
 
   secondLima(
-    //input removePrimers
+    //input secondLima
     ChinputSecondLima,
     ChBarcodeSecLima = barcodeSecondLimaCh.collect()
-    )//output removePrimers
+    )//output secondLima
     ChinputMapping = secondLima.out.xml_after_second_lima
+    ChinputMappingBam = secondLima.out.bam_pbi_after_second_lima
 
+
+/*
+********************************************************
+*  STEP 3 : Mapping                                    *
+********************************************************
+*/
+
+/*
+*  From PacBioIsoSeq3 removePrimers and Gilab DM1_repeat
+*/
+
+  mapping(
+    //input mapping
+    ChinputMappingBam,
+    ChFasta
+    )//output mapping
+    ChinputSelection = mapping.out.bam_bai_after_mapping
 
 
 
