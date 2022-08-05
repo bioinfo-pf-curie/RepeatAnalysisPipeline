@@ -1,6 +1,8 @@
-/**************************************
- *  Mapping
- * Code from qsub_mapping_after_sec_lima in gitlab dm1_repeat BBA
+/*
+ * *************************************************************************
+ * Mapping
+ * Code from qsub_mapping_after_sec_lima in gitlab BBA/dm1_repeat
+ * *************************************************************************
 */
 
 /*
@@ -18,8 +20,6 @@ qsub_mapping_after_sec_lima.sh
 #PBS -V
 #PBS -t 1
 
-
-
 mkdir mapping_after_sec_lima
 tools_Path="apps-scripts"
 ref_fasta="<ref>"
@@ -30,7 +30,6 @@ echo "$x"
 Sample_Name=`basename ${x}| sed -e 's/.bam//'|sed -e 's/demux.//'|sed -e 's/.CCS//'`
 #cmd="${tools_Path}/RepeatAnalysisTools/pbmm2_extension.sh ${ref_fasta} "$x" mapping_hg38/${Sample_Name}.mapped.ccs.bam"
 cmd="${tools_Path}/RepeatAnalysisTools/pbmm2_extension.sh ${ref_fasta} "$x" mapping_after_sec_lima/${Sample_Name}.mapped.ccs.bam"
-
 
 echo $cmd
 eval "$cmd"
@@ -55,13 +54,6 @@ process mapping {
 
 
   //  script:
-  //
-
-  /*
-
-      reference="/data/annotations/pipelines/Human/hg38/genome/hg38.fa"
-      cmd="pbmm2_extension.sh ${reference} '$x' ${Sample_Name}.mapped.ccs.bam"
-      */
 
     shell :
     '''

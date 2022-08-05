@@ -213,7 +213,9 @@ include { mergingCCS } from './nf-modules/common/process/mergingCCS' // success 
 include { ccsReport } from './nf-modules/common/process/ccsReport' // failed  01/08
 include { removePrimers } from './nf-modules/common/process/lima' // success 02/08
 include { secondLima } from './nf-modules/common/process/secondLima' // success 03/08
-include { mapping } from './nf-modules/common/process/mapping' // test 03/08
+include { mapping } from './nf-modules/common/process/mapping' // success 03/08
+include { selectionSeq } from './nf-modules/common/process/selectionSeq' // Test 05/08
+
 /*
 =====================================
             WORKFLOW
@@ -224,52 +226,51 @@ workflow {
   versionsCh = Channel.empty()
 
   main:
-    // Init Channels
-  //  fastqcMqcCh = Channel.empty()
+   // Init Channels
 
     // subroutines
-    /* due to error import markdown in conda env
+  /* due to error import markdown in conda env
     outputDocumentation(
       outputDocsCh,
       outputDocsImagesCh
     )
-	  */
+  */
 
-    /*
-	******************************************
-    *  STEP 1 : ExtractHifi or CallingCCS	 *
-	******************************************
-	*/
+  /*
+  ******************************************
+  *  STEP 1 : ExtractHifi or CallingCCS    *
+  ******************************************
+  */
 
 //if(!params.skip_OICCS) {
   if (params.do_extractHifi) {
 
-	/*
-	******************************************
-  *  STEP 1.A : ExtractHifi             	 *
-	******************************************
-	*/
-  /*
-  * From PacBioIsoSeq3 extractHifi
-  */
+    /*
+    ******************************************
+    *  STEP 1.A : ExtractHifi                *
+    ******************************************
+    */
+    /*
+    * From PacBioIsoSeq3 extractHifi
+    */
 
     // PROCESS: ExtractHifi
     // Process never tested because, no input file to test
 
     extracthifi(
       inputCh
-      )
+    )
     ChinputCcsReport = extracthifi.out.bam_after_extracthifi
 
-	} else {
+  } else {
 
-	/*
-	******************************************
-  *  STEP 1.B.1 : callingCCS            	 *
-	******************************************
-	*/
   /*
-  * From PacBioIsoSeq3 callingCCS  and Gilab DM1_repeat
+  ******************************************
+  *  STEP 1.B.1 : callingCCS               *
+  ******************************************
+  */
+  /*
+  * From PacBioIsoSeq3 callingCCS  and Gitlab DM1_repeat
   */
 
    callingCCSCh = inputCh.combine(nbChunksCh)
@@ -282,17 +283,17 @@ workflow {
       chunksCh.collect()
    )//output callingCCS
     ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
-	  ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
-	  ChReport = callingCCS.out.report_after_callingCCS
+    ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
+    ChReport = callingCCS.out.report_after_callingCCS
 
-    /*
-  	*********************************************************
-    *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
-  	*********************************************************
-  	*/
-    /*
-    * From PacBioIsoSeq3 mergingCCS  and Gilab DM1_repeat
-    */
+  /*
+  *********************************************************
+  *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
+  *********************************************************
+  */
+  /*
+  * From PacBioIsoSeq3 mergingCCS  and Gitlab BBA/DM1_repeat
+  */
 
     ChInputMergingCCSBam = ChchunksCCSBams.groupTuple()
     ChInputMergingCCSXml = ChchunksCCSConsensusReadSet.groupTuple()
@@ -306,7 +307,7 @@ workflow {
     ChinputRemovePrimers = mergingCCS.out.bam_after_mergeCCS
 
 
-	} // end if (params.do_extractHifi) else ...
+  } // end if (params.do_extractHifi) else ...
 
 
   /*
@@ -315,10 +316,10 @@ workflow {
   ********************************
   */
   /*
-   *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
+  *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
   */
 
-/* Issue #6 erreur env conda . import pandas
+  /* Issue #6 erreur env conda . import pandas
   ccsReport(
     //input ccsReport
     ChinputCcsReport,
@@ -327,60 +328,75 @@ workflow {
    */
 
 
-/*
-********************************************************
-*  STEP 2.A : Primer Removal and demultiplexing        *
-*               Lima step one                          *
-********************************************************
-*/
-/*
- *  From PacBioIsoSeq3 removePrimers and Gilab DM1_repeat
-*/
+  /*
+  ********************************************************
+  *  STEP 2.A : Primer Removal and demultiplexing        *
+  *               Lima step one                          *
+  ********************************************************
+  */
+  /*
+  *  From PacBioIsoSeq3 removePrimers and Gitlab BBA/DM1_repeat
+  */
 
   removePrimers(
     //input removePrimers
     ChinputRemovePrimers,
     ChBarcode = barcodeFirstLimaCh.collect()
-    )//output removePrimers
-    ChinputSecondLima = removePrimers.out.bam_pbi_after_lima
+  )//output removePrimers
+  ChinputSecondLima = removePrimers.out.bam_pbi_after_lima
 
 
-/*
-********************************************************
-*  STEP 2.B : Primer Removal and demultiplexing        *
-********************************************************
-*/
+  /*
+  ********************************************************
+  *  STEP 2.B : Primer Removal and demultiplexing        *
+  ********************************************************
+  */
 
-/*
-*  From PacBioIsoSeq3 removePrimers and Gilab DM1_repeat
-*/
+  /*
+  *  From Gitlab BBA/DM1_repeat
+  */
 
   secondLima(
     //input secondLima
     ChinputSecondLima,
     ChBarcodeSecLima = barcodeSecondLimaCh.collect()
-    )//output secondLima
-    ChinputMapping = secondLima.out.xml_after_second_lima
-    ChinputMappingBam = secondLima.out.bam_pbi_after_second_lima
+  )//output secondLima
+  ChinputMapping = secondLima.out.xml_after_second_lima
+  ChinputMappingBam = secondLima.out.bam_pbi_after_second_lima
 
 
-/*
-********************************************************
-*  STEP 3 : Mapping                                    *
-********************************************************
-*/
+  /*
+  ********************************************************
+  *  STEP 3 : Mapping                                    *
+  ********************************************************
+  */
 
-/*
-*  From PacBioIsoSeq3 removePrimers and Gilab DM1_repeat
-*/
+  /*
+  *  From Gitlab BBA/DM1_repeat
+  */
 
   mapping(
     //input mapping
     ChinputMappingBam,
     ChFasta
-    )//output mapping
-    ChinputSelection = mapping.out.bam_bai_after_mapping
+  )//output mapping
+  ChinputSelection = mapping.out.bam_bai_after_mapping
 
+  /*
+  ********************************************************
+  *  STEP 4 : Selection Sequence                         *
+  ********************************************************
+  */
+
+  /*
+  *  From Gitlab  BBA/DM1_repeat
+  */
+
+  selectionSeq(
+    //input selectionSeq
+    ChinputSelection
+  )//output mapping
+  ChinputReport = selectionSeq.out.bam_bai_after_selectionSeq
 
 
 } //end Workflow

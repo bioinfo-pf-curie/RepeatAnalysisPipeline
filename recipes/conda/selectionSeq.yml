@@ -1,0 +1,9 @@
+name: selectionSeq
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - bioconda::pbcoretools=0.8.1=py_1
+  - bioconda::pbcore=2.1.2=py_2
+  - bioconda::pbcommand=2.1.1=py_2
+  - bioconda::pbbam=2.1.0=h3f0f298_1
