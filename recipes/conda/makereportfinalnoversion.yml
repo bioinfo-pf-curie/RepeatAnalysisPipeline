@@ -1,0 +1,17 @@
+name: makeReportFinalNoVersion
+channels:
+- bioconda
+- conda-forge
+- anaconda
+dependencies:
+  - bioconda::samtools
+  - conda-forge::matplotlib
+  - conda-forge::numpy
+  - conda-forge::pandas
+  - conda-forge::python=3.7
+  - conda-forge::seaborn
+  - bioconda::mappy
+  - anaconda::scikit-learn
+  - bioconda::pysam
+  - bioconda::pbcore
+
