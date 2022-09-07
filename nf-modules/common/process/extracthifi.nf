@@ -21,19 +21,14 @@ process extracthifi {
   params.do_extractHifi
 
   script:
-/*
-  """
-  echo "ExtractHifi for $name"
-  reads=`find -L ./ -name "*reads.bam"`
-  extracthifi ${reads} ${name}.hifi.bam -j ${task.cpus}
-  samtools sort ${name}.hifi.bam --threads 4 > ${name}.ccs.bam
-  samtools index ${name}.ccs.bam
-  """
-
-  */
 
   """
   echo "ExtractHifi for ${meta.id} ${meta.prefix}"
-
+  readsbamFile=`find -L ./ -name "*.reads.bam"`
+  echo " reads bam file: \$readsbamFile"
+  extracthifi \$readsbamFile ${meta.prefix}.hifi.bam -j ${task.cpus}
+  samtools sort $${meta.prefix}.hifi.bam --threads 4 > ${meta.prefix}.ccs.bam
+  samtools index ${meta.prefix}.ccs.bam
   """
+
 }
