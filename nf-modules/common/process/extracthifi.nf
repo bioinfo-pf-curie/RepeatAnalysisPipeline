@@ -22,11 +22,13 @@ process extracthifi {
 
   script:
 
+//  extracthifi \$readsbamFile ${meta.prefix}.hifi.bam -j ${task.cpus} --> extracthifi ERROR: [pbcopper] command line parser ERROR: unknown option 'j'
+
   """
   echo "ExtractHifi for ${meta.id} ${meta.prefix}"
   readsbamFile=`find -L ./ -name "*.reads.bam"`
   echo " reads bam file: \$readsbamFile"
-  extracthifi \$readsbamFile ${meta.prefix}.hifi.bam -j ${task.cpus}
+  extracthifi \$readsbamFile ${meta.prefix}.hifi.bam
   samtools sort ${meta.prefix}.hifi.bam --threads 4 > ${meta.prefix}.ccs.bam
   samtools index ${meta.prefix}.ccs.bam
   """
