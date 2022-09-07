@@ -261,7 +261,7 @@ workflow {
       inputCh
     )
     ChinputCcsReport = extracthifi.out.bam_after_extracthifi
-
+    ChinputRemovePrimers = extracthifi.out.bam_after_extracthifi
   } else {
 
   /*
