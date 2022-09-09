@@ -38,7 +38,7 @@ done
 
 */
 
-process mapping {
+process pbmm2 {
   label 'mapping'
   //conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/mapping'
   label 'lowCpu'
@@ -52,8 +52,8 @@ process mapping {
   tuple val(meta), path("*.{bam,bai}"), emit: bam
 
   script:
-  prefix = task.ext.prefix ?: meta.prefix
+  prefix = task.ext.prefix ?: bam.baseName
   """
-  pbmm2_extension.sh ${fasta} ${bam} ${prefix}.mapped.ccs.bam
+  pbmm2_extension.sh ${fasta} ${bam} ${prefix}_mapped.bam
   """
 }

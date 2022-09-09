@@ -32,7 +32,8 @@ customRunName = NFTools.checkRunName(workflow.runName, params.name)
 
 // Custom functions/variables
 
-// Set the meta.barcode value                                                                                                                                                                               def setMetaBarcode(row){
+// Set the meta.barcode value
+def setMetaBarcode(row){
   def map = []
   row[1].eachWithIndex() { file,i ->
     s = file.toString()
@@ -149,16 +150,17 @@ Channel
 // Workflows
 
 // Processes
-include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
-include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-include { extracthifi } from './nf-modules/common/process/extracthifi'
-include { callingCCS } from './nf-modules/common/process/callingCCS'
-include { mergingCCS } from './nf-modules/common/process/mergingCCS'
-include { ccsReport } from './nf-modules/common/process/ccsReport'
-include { lima as demultiplexBarcodes } from './nf-modules/common/process/lima'
-include { lima as removePrimers } from './nf-modules/common/process/lima'
-include { mapping } from './nf-modules/common/process/mapping'
-include { selectionSeq } from './nf-modules/common/process/selectionSeq'
+include { getSoftwareVersions } from './nf-modules/common/process/utils/getSoftwareVersions'
+include { outputDocumentation } from './nf-modules/common/process/utils/outputDocumentation'
+include { extracthifi } from './nf-modules/common/process/pacbio/extracthifi'
+include { callingCCS } from './nf-modules/common/process/pacbio/callingCCS'
+include { mergingCCS } from './nf-modules/common/process/pacbio/mergingCCS'
+include { ccsReport } from './nf-modules/common/process/pacbio/ccsReport'
+include { lima as demultiplexBarcodes } from './nf-modules/common/process/pacbio/lima'
+include { lima as removePrimers } from './nf-modules/common/process/pacbio/lima'
+include { pbmm2 } from './nf-modules/common/process/pacbio/pbmm2'
+include { pbindex } from './nf-modules/common/process/pacbio/pbindex'
+include { bamsieve } from './nf-modules/common/process/pacbio/bamsieve'
 
 
 /*
@@ -185,9 +187,6 @@ workflow {
     *  STEP 1.A : ExtractHifi                *
     ******************************************
     */
-    /*
-    * From PacBioIsoSeq3 extractHifi
-    */
 
     // PROCESS: ExtractHifi
     // Process never tested because, no input file to test
@@ -203,11 +202,8 @@ workflow {
   *  STEP 1.B.1 : callingCCS               *
   ******************************************
   */
-  /*
-  * From PacBioIsoSeq3 callingCCS  and Gitlab DM1_repeat
-  */
 
-   callingCCSCh = inputCh.combine(nbChunksCh)
+    callingCCSCh = inputCh.combine(nbChunksCh)
 
     // PROCESS: callingCCS
     callingCCS(
@@ -234,9 +230,6 @@ workflow {
   *********************************
   *  STEP 1.C : CCS report        *
   ********************************
-  */
-  /*
-  *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
   */
 
   // TODO - Issue #6 erreur env conda . import pandas
@@ -275,6 +268,7 @@ workflow {
   chDepxBams
     .concat(chDepxPbi)
     .groupTuple()
+    .view()
     .set{chDepxInputs}
 
   /*
@@ -287,12 +281,9 @@ workflow {
     chDepxInputs,
     chPrimers
   )
-  //ChinputMapping = removePrimers.out.xml
 
   // Separate forward and reverse bam files
   ChinputMappingBam = removePrimers.out.bam.transpose()
-  ChinputMappingBam.view()
-
 
   /*
   ********************************************************
@@ -300,29 +291,25 @@ workflow {
   ********************************************************
   */
 
-  mapping(
+  pbmm2(
     ChinputMappingBam,
     chFasta
   )
-  //ChinputSelection = mapping.out.bam_bai_after_mapping
+
+  pbindex(
+    pbmm2.out.bam
+  )
 
   /*
   ********************************************************
-  *  STEP 4 : Selection Sequence                         *
+  *  STEP 4 : Subset sequence                            *
   ********************************************************
   */
 
-  /*
-  *  From Gitlab  BBA/DM1_repeat
-  */
-
-//  selectionSeq(
-//    mapping.out.bam
-//  )//output mapping
-//  ChinputReport = selectionSeq.out.bam_bai_after_selectionSeq
-
-
-} //end Workflow
+  bamsieve(
+    pbindex.out.bam
+  )
+}
 
 workflow.onComplete {
   NFTools.makeReports(workflow, params, summary, customRunName, mqcReport)
