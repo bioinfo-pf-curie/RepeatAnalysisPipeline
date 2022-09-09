@@ -14,20 +14,7 @@ The fact that you are presently reading this means that you have had knowledge o
                          RepeatAnalysisPipeline
 ========================================================================================
  RepeatAnalysisPipeline.
-https://gitlab.curie.fr/echapeau/repeatanalysispipeline.git
-----------------------------------------------------------------------------------------
-*/
-
-
-
-
-
-/*
-========================================================================================
-                         DSL2 Template
-========================================================================================
-Analysis Pipeline DSL2 template.
-https://patorjk.com/software/taag/
+ https://gitlab.curie.fr/echapeau/repeatanalysispipeline.git
 ----------------------------------------------------------------------------------------
 */
 
@@ -44,8 +31,17 @@ params.putAll(NFTools.lint(params, paramsWithUsage))
 customRunName = NFTools.checkRunName(workflow.runName, params.name)
 
 // Custom functions/variables
-mqcReport = []
-include {checkAlignmentPercent} from './lib/functions'
+
+// Set the meta.barcode value                                                                                                                                                                               def setMetaBarcode(row){
+  def map = []
+  row[1].eachWithIndex() { file,i ->
+    s = file.toString()
+    meta = row[0].clone()
+    meta.barcode = s.substring(s.indexOf(".CCS.") + 5, s.indexOf(".bam"));
+    map += [meta, file]
+  }
+  return map
+}
 
 /*
 ===================================
@@ -53,42 +49,22 @@ include {checkAlignmentPercent} from './lib/functions'
 ===================================
 */
 
-// Genome-based variables
-if (!params.genome){
-  exit 1, "No genome provided. The --genome option is mandatory"
-}
-if (params.genomes && params.genome && !params.genomes.containsKey(params.genome)) {
-  exit 1, "The provided genome '${params.genome}' is not available in the genomes file. Currently the available genomes are ${params.genomes.keySet().join(", ")}"
-}
-
 params.fasta = NFTools.getGenomeAttribute(params, 'fasta')
-
-
-if ( params.fasta ){
-  Channel
-  .fromPath ( params.fasta )
-  .ifEmpty { exit 1, "Genome fasta file not found : ${params.fasta}"}.collect()
-  .set { ChFasta }
-}else {
-  ChFasta = Channel.empty()
-}
-
-
-
-
-// Initialize variable from the genome.conf file
-//params.bowtie2Index = NFTools.getGenomeAttribute(params, 'bowtie2')
-
-// Stage config files
-multiqcConfigCh = Channel.fromPath(params.multiqcConfig)
-outputDocsCh = Channel.fromPath("$projectDir/docs/output.md")
-outputDocsImagesCh = file("$projectDir/docs/images/", checkIfExists: true)
 
 /*
 ==========================
  VALIDATE INPUTS
 ==========================
 */
+
+// Genome-based variables
+if (!params.genome){
+  exit 1, "No genome provided. The --genome option is mandatory"
+}
+
+if (params.genomes && params.genome && !params.genomes.containsKey(params.genome)) {
+  exit 1, "The provided genome '${params.genome}' is not available in the genomes file. Currently the available genomes are ${params.genomes.keySet().join(", ")}"
+}
 
 if ((params.reads && params.samplePlan) || (params.readPaths && params.samplePlan)){
   exit 1, "Input reads must be defined using either '--reads' or '--samplePlan' parameter. Please choose one way"
@@ -100,60 +76,25 @@ if ((params.reads && params.samplePlan) || (params.readPaths && params.samplePla
 ==========================
 */
 
-if ( params.metadata ){
-  Channel
-    .fromPath( params.metadata )
-    .ifEmpty { exit 1, "Metadata file not found: ${params.metadata}" }
-    .set { metadataCh }
-}
+chFasta      = params.fasta                 ? Channel.fromPath(params.fasta, checkIfExists: true).collect()                  : Channel.empty()
+chMetadata   = params.metadata              ? Channel.fromPath(params.metadata, checkIfExists: true).collect()               : Channel.empty()
+chBarcodes   = params.barcodeFirstLima      ? Channel.fromPath(params.barcodeFirstLima, checkIfExists: true).collect()       : Channel.empty()
+chPrimers    = params.barcodeSecondLima     ? Channel.fromPath(params.barcodeSecondLima, checkIfExists: true).collect()      : Channel.empty() 
 
+// Stage config files
+multiqcConfigCh = Channel.fromPath(params.multiqcConfig)
+outputDocsCh = Channel.fromPath("$projectDir/docs/output.md")
+outputDocsImagesCh = file("$projectDir/docs/images/", checkIfExists: true)
 
 // CCS options:
 if (params.nbChunks >= 1 && !params.do_extractHifi) {
   nbChunksCh = Channel.of(1..params.nbChunks)
   chunksCh = Channel.of(params.nbChunks)
-
 } else if (params.nbChunks > 50) {
   exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
 } else if (params.nbChunks < 0) {
   exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
 }
-
-// Barcodeset - First lima - removePrimers process
-if (params.barcodeFirstLima){
-  Channel
-    .fromPath(params.barcodeFirstLima, checkIfExists: true)
-    .set{ barcodeFirstLimaCh }
-} else {
-  exit 1, "Please set path to fasta or barcodeset file for first Lima step"
-}
-
-// Barcodeset - Second lima - secondLima process
-if (params.barcodeSecondLima){
-  Channel
-    .fromPath(params.barcodeSecondLima, checkIfExists: true)
-    .set{ barcodeSecondLimaCh }
-} else {
-  exit 1, "Please set path to fasta or barcodeset file for second Lima step"
-}
-
-//Input files
-/*
- * A VALIDER - Modification de Nicolas S du 11/07 suite au test de PacBioIsoSeq3
- */
-
-Channel
-  .from(file("${params.samplePlan}"))
-  .splitCsv(header: false)
-  .map{row ->
-      meta = [id:row[0], prefix:row[2]]
-      return [meta, file(row[1])]
-  }
-  .set { inputCh }
-inputCh.view()
-//   .into{callingCCSXMLCh; extracthifiCh}
-
-
 
 /*
 ===========================
@@ -190,11 +131,14 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 ==============================
 */
 
-// Load subReads data
-//subReadsCh = NFTools.getInputData(params.samplePlan, params.reads, params.readPaths, params.singleEnd, params)
-
-// Make samplePlan if not available
-//sPlanCh = NFTools.getSamplePlan(params.samplePlan, params.reads, params.readPaths, params.singleEnd)
+Channel
+  .from(file("${params.samplePlan}"))
+  .splitCsv(header: false)
+  .map{row ->
+      meta = [id:row[0], prefix:row[2]]
+      return [meta, file(row[1])]
+  }
+  .set { inputCh }
 
 /*
 ==================================
@@ -206,15 +150,16 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
-include { outputDocumentation } from './nf-modules/common/process/outputDocumentation' // failed
-include { extracthifi } from './nf-modules/common/process/extracthifi' // no tested
-include { callingCCS } from './nf-modules/common/process/callingCCS'  // success 01/08
-include { mergingCCS } from './nf-modules/common/process/mergingCCS' // success 01/08
-include { ccsReport } from './nf-modules/common/process/ccsReport' // failed  01/08
-include { removePrimers } from './nf-modules/common/process/lima' // success 02/08
-include { secondLima } from './nf-modules/common/process/secondLima' // success 03/08
-include { mapping } from './nf-modules/common/process/mapping' // success 03/08
-include { selectionSeq } from './nf-modules/common/process/selectionSeq' // Test 05/08
+include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
+include { extracthifi } from './nf-modules/common/process/extracthifi'
+include { callingCCS } from './nf-modules/common/process/callingCCS'
+include { mergingCCS } from './nf-modules/common/process/mergingCCS'
+include { ccsReport } from './nf-modules/common/process/ccsReport'
+include { lima as demultiplexBarcodes } from './nf-modules/common/process/lima'
+include { lima as removePrimers } from './nf-modules/common/process/lima'
+include { mapping } from './nf-modules/common/process/mapping'
+include { selectionSeq } from './nf-modules/common/process/selectionSeq'
+
 
 /*
 =====================================
@@ -226,15 +171,6 @@ workflow {
   versionsCh = Channel.empty()
 
   main:
-   // Init Channels
-
-    // subroutines
-  /* due to error import markdown in conda env
-    outputDocumentation(
-      outputDocsCh,
-      outputDocsImagesCh
-    )
-  */
 
   /*
   ******************************************
@@ -242,7 +178,6 @@ workflow {
   ******************************************
   */
 
-//if(!params.skip_OICCS) {
   if (params.do_extractHifi) {
 
     /*
@@ -256,7 +191,6 @@ workflow {
 
     // PROCESS: ExtractHifi
     // Process never tested because, no input file to test
-
     extracthifi(
       inputCh
     )
@@ -274,40 +208,26 @@ workflow {
   */
 
    callingCCSCh = inputCh.combine(nbChunksCh)
-   callingCCSCh.view()
 
     // PROCESS: callingCCS
     callingCCS(
-      //input callingCCS
       callingCCSCh,
       chunksCh.collect()
-   )//output callingCCS
+    )
     ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
     ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
     ChReport = callingCCS.out.report_after_callingCCS
-
-  /*
-  *********************************************************
-  *  STEP 1.B.2 : mergingCCS if chunk in callingCCS       *
-  *********************************************************
-  */
-  /*
-  * From PacBioIsoSeq3 mergingCCS  and Gitlab BBA/DM1_repeat
-  */
 
     ChInputMergingCCSBam = ChchunksCCSBams.groupTuple()
     ChInputMergingCCSXml = ChchunksCCSConsensusReadSet.groupTuple()
 
     mergingCCS(
-      //input mergingCCS
       ChInputMergingCCSBam,
       ChInputMergingCCSXml
-    )//output mergingCCS
+    )
     ChinputCcsReport = mergingCCS.out.bam_after_mergeCCS
     ChinputRemovePrimers = mergingCCS.out.bam_after_mergeCCS
-
-
-  } // end if (params.do_extractHifi) else ...
+  }
 
 
   /*
@@ -319,14 +239,12 @@ workflow {
   *  From PacBioIsoSeq3 CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
   */
 
-  /* Issue #6 erreur env conda . import pandas
-  ccsReport(
-    //input ccsReport
-    ChinputCcsReport,
-  )//output ccsReport
-  ChCcsReport = ccsReport.out.report_after_ccsReport
-   */
-
+  // TODO - Issue #6 erreur env conda . import pandas
+  //ccsReport(
+  //  ChinputCcsReport,
+  //)
+  //ChCcsReport = ccsReport.out.report_after_ccsReport
+ 
 
   /*
   ********************************************************
@@ -338,13 +256,26 @@ workflow {
   *  From PacBioIsoSeq3 removePrimers and Gitlab BBA/DM1_repeat
   */
 
-  removePrimers(
-    //input removePrimers
+  demultiplexBarcodes(
     ChinputRemovePrimers,
-    ChBarcode = barcodeFirstLimaCh.collect()
-  )//output removePrimers
-  ChinputSecondLima = removePrimers.out.bam_pbi_after_lima
+    chBarcodes
+  )
 
+  // Transform lima outputs
+  demultiplexBarcodes.out.bam
+    .flatMap { it -> setMetaBarcode(it) }
+    .collate(2)
+    .set{chDepxBams}
+
+  demultiplexBarcodes.out.pbi
+    .flatMap { it -> setMetaBarcode(it) }
+    .collate(2)
+    .set{chDepxPbi}
+  
+  chDepxBams
+    .concat(chDepxPbi)
+    .groupTuple()
+    .set{chDepxInputs}
 
   /*
   ********************************************************
@@ -352,17 +283,15 @@ workflow {
   ********************************************************
   */
 
-  /*
-  *  From Gitlab BBA/DM1_repeat
-  */
+  removePrimers(
+    chDepxInputs,
+    chPrimers
+  )
+  //ChinputMapping = removePrimers.out.xml
 
-  secondLima(
-    //input secondLima
-    ChinputSecondLima,
-    ChBarcodeSecLima = barcodeSecondLimaCh.collect()
-  )//output secondLima
-  ChinputMapping = secondLima.out.xml_after_second_lima
-  ChinputMappingBam = secondLima.out.bam_pbi_after_second_lima
+  // Separate forward and reverse bam files
+  ChinputMappingBam = removePrimers.out.bam.transpose()
+  ChinputMappingBam.view()
 
 
   /*
@@ -371,16 +300,11 @@ workflow {
   ********************************************************
   */
 
-  /*
-  *  From Gitlab BBA/DM1_repeat
-  */
-
   mapping(
-    //input mapping
     ChinputMappingBam,
-    ChFasta
-  )//output mapping
-  ChinputSelection = mapping.out.bam_bai_after_mapping
+    chFasta
+  )
+  //ChinputSelection = mapping.out.bam_bai_after_mapping
 
   /*
   ********************************************************
@@ -392,11 +316,10 @@ workflow {
   *  From Gitlab  BBA/DM1_repeat
   */
 
-  selectionSeq(
-    //input selectionSeq
-    ChinputSelection
-  )//output mapping
-  ChinputReport = selectionSeq.out.bam_bai_after_selectionSeq
+//  selectionSeq(
+//    mapping.out.bam
+//  )//output mapping
+//  ChinputReport = selectionSeq.out.bam_bai_after_selectionSeq
 
 
 } //end Workflow

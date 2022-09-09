@@ -69,36 +69,28 @@ lima --ccs --same --split-bam-named --peek-guess --guess 70 --min-score 90 --min
 
 */
 
-process removePrimers {
-    label 'lima'
-//    conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/lima'
-    label 'medCpu'
-    label 'minMem'
+process lima {
+  label 'lima'
+  label 'medCpu'
+  label 'minMem'
 
+  input:
+  tuple val(meta), path(ccs) // [meta, [css.bam, css.bam.pbi]]
+  file(barcode)
 
-    input:
-    tuple val(meta), path(ccs)
-    file(barcode)
+  output:
+  tuple val(meta), path("*.bam"), emit: bam
+  tuple val(meta), path("*.pbi"), emit: pbi
+  tuple val(meta), path("*.consensusreadset.xml"), emit: xml
+  tuple val(meta),path ("*.{json,lima.*}"), emit : logs
 
-    output:
-    tuple val(meta), path("*.{bam,pbi}"), emit: bam_pbi_after_lima
-    tuple val(meta), path("*.consensusreadset.xml"), emit: xml_after_lima
-    tuple val(meta),path ("*.{json,lima.*}"), emit : files_after_lima
-
-    script:
-    /*lima --ccs --same --split-bam-named --peek-guess --guess 65 --min-score 80 --min-ref-span 0.5 --min-scoring-regions 2 CCS/${prefix}.ccs.bam ${barcode} lima_1/demux.${prefix}.CCS.bam */
-
-    """
-    lima --ccs \
-         --same \
-         --split-bam-named \
-         --peek-guess \
-         --guess 65 \
-         --min-score 80 \
-         --min-ref-span 0.5 \
-         --min-scoring-regions 2\
-         ${params.outDir}mergeCCS/${meta.prefix}_merged.ccs.bam\
-         $barcode \
-         demux.${meta.prefix}.CCS.bam
-    """
-  }
+  script:
+  def args = task.ext.args ?: ''
+  def prefix = task.ext.prefix ?: "${meta.id}"
+  """
+  lima ${args} \
+       ${ccs[0]} \
+       ${barcode} \
+       ${prefix}.CCS.bam
+  """
+}

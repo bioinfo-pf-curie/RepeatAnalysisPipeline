@@ -1,6 +1,6 @@
 /*
  * merging CCS if callingCCS with chunks
-*/
+ */
 
 
 /*
@@ -27,26 +27,25 @@ echo "done"
 // Remarks : pbindex build automatically with pbmerge
 
 process mergingCCS {
-//  label 'ccs'
-  conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
+  label 'ccs'
+  //conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccs'
   label 'medCpu'
   label 'medMem'
 
   input:
-    tuple val(meta),path(bams)
-    tuple val(meta),path(xml)
+  tuple val(meta),path(bams)
+  tuple val(meta),path(xml)
 
   output:
-    tuple val(meta),path("*.ccs.{bam,bam.pbi}"), emit : bam_after_mergeCCS
+  tuple val(meta),path("*.ccs.{bam,bam.pbi}"), emit : bam_after_mergeCCS
 
   when:
-    !params.do_extractHifi
+  !params.do_extractHifi
 
   script:
-
   """
   echo "mergeCCS for ${meta.id} with pbmerge"
-  pbmerge -o ${meta.prefix}_merged.ccs.bam ${params.outDir}CCS/${meta.prefix}.*.ccs.bam
+  pbmerge -o ${meta.prefix}_merged.ccs.bam *.bam
   echo "create index with pbindex"
   echo "done"
   """

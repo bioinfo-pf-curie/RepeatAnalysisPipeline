@@ -40,20 +40,19 @@ done
 */
 
 process secondLima {
-    label 'lima'
-//    conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/lima'
-    label 'medCpu'
-    label 'minMem'
+  label 'lima'
+//  conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/lima'
+  label 'medCpu'
+  label 'minMem'
 
+  input:
+  tuple val(meta), path(ccs)
+  file(barcode)
 
-    input:
-    tuple val(meta), path(ccs)
-    file(barcode)
-
-    output:
-    tuple val(meta), path("*.{bam,pbi}"), emit: bam_pbi_after_second_lima
-    tuple val(meta), path("*.consensusreadset.xml"), emit: xml_after_second_lima
-    tuple val(meta),path ("*.{json,lima.*}"), emit : files_after_second_lima
+  output:
+  tuple val(meta), path("*.{bam,pbi}"), emit: bam_pbi_after_second_lima
+  tuple val(meta), path("*.consensusreadset.xml"), emit: xml_after_second_lima
+  tuple val(meta),path ("*.{json,lima.*}"), emit : files_after_second_lima
 
   //  script:
     shell :
@@ -74,4 +73,4 @@ process secondLima {
       eval $cmd
     done
     '''
-  }
+}

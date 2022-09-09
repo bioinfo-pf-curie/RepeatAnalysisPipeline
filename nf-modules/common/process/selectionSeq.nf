@@ -47,32 +47,22 @@ done
 */
 
 process selectionSeq {
-//    label 'selectionSeq'
-    conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/selectionSeq'
-    label 'lowCpu'
-    label 'medMem'
+  label 'selectionSeq'
+// conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/selectionSeq'
+  label 'lowCpu'
+  label 'medMem'
+
+  input:
+  tuple val(meta), path(bam)
+
+  output:
+  tuple val(meta), path("*.{bam,bam.pbi}"), emit: bam_bai_after_selectionSeq
 
 
-    input:
-    tuple val(meta), path(bam)
-
-    output:
-    tuple val(meta), path("*.{bam,bam.pbi}"), emit: bam_bai_after_selectionSeq
-
-
-  //  script:
-
-    shell :
-    '''
-    array=($(ls !{params.outDir}mapping/*.bam))
-    for x in "${array[@]}";do
-      Sample_Name=`basename ${x}| sed -e 's/.bam//'|sed -e 's/sec.//'`
-      cmd="pbindex $x"
-      echo $cmd
-      eval $cmd
-      cmd="bamsieve -n 10000 "$x" ${Sample_Name}.selected.bam"
-      echo $cmd
-      eval "$cmd"
-    done
-    '''
-  }
+  script:
+  prefix = bam.baseName
+  """
+  pbindex ${bam}
+  bamsieve -n 10000 ${bam} ${prefix}.selected.bam
+  """
+}

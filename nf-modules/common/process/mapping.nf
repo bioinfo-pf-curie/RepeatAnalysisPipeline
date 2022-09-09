@@ -39,32 +39,21 @@ done
 */
 
 process mapping {
-//    label 'mapping' car error 137 - conda env create --prefix /data/users/echapeau/conda-cache-nextflow/mapping-7dc5f69b19c6c2ce22f821b956d80fe5
-    conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/mapping'
-    label 'lowCpu'
-    label 'extraMem'
+  label 'mapping'
+  //conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/mapping'
+  label 'lowCpu'
+  label 'extraMem'
 
+  input:
+  tuple val(meta), path(bam)
+  file(fasta)
 
-    input:
-    tuple val(meta), path(bam)
-    file(ref_fasta)
+  output:
+  tuple val(meta), path("*.{bam,bai}"), emit: bam
 
-    output:
-    tuple val(meta), path("*.{bam,bai}"), emit: bam_bai_after_mapping
-
-
-  //  script:
-
-    shell :
-    '''
-    array=($(ls !{params.outDir}second_lima/sec.demux.*.CCS.*--*.bam))
-    #echo ${array[@]}
-    for x in "${array[@]}";do
-      echo "$x"
-      Sample_Name=`basename ${x}| sed -e 's/.bam//'|sed -e 's/demux.//'|sed -e 's/.CCS//'`
-      cmd="pbmm2_extension.sh !{ref_fasta} '$x' ${Sample_Name}.mapped.ccs.bam"
-      echo $cmd
-      eval $cmd
-    done
-    '''
-  }
+  script:
+  prefix = task.ext.prefix ?: meta.prefix
+  """
+  pbmm2_extension.sh ${fasta} ${bam} ${prefix}.mapped.ccs.bam
+  """
+}
