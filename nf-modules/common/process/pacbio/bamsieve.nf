@@ -1,3 +1,7 @@
+/*
+ * pacbio - bamsieve
+ * Subset bam file
+ */
 
 process bamsieve {
   label 'pbcoretools'
@@ -9,6 +13,9 @@ process bamsieve {
 
   output:
   tuple val(meta), path("*_subset.bam"), emit: bam
+
+  when:
+  task.ext.when == null || task.ext.when
 
   script:
   def prefix = task.ext.prefix ?: "${bam[0]}.baseName"

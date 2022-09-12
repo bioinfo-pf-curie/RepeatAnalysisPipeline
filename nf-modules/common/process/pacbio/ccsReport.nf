@@ -1,10 +1,9 @@
 /*
- * STEP 1.b - CCS Report : ccs_npasses_hist.png, ccs_readlength_hist.png, ccs.report.csv, ccs.report.json, By Movie
-*/
+ * pacbio - CCS report
+ */
 
 process ccsReport {
-//  label 'ccsReport'
-  conda '/data/kdi_prod/.kdi/project_workspace_0/1420/acl/02.00/test_nf_pipeline/env_conda/ccsReport'
+  label 'ccs'
   label 'lowCpu'
   label 'medMem'
 
@@ -12,7 +11,7 @@ process ccsReport {
   tuple val(meta), path(ccs)
 
   output:
-  path("*.{csv,png}"), emit: report_after_ccsReport
+  path("*.{csv,png}"), emit: report
 
   script:
   """

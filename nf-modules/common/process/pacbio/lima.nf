@@ -1,3 +1,7 @@
+/*
+ * pacbio - lima
+ * demultiplexing and primer removal
+ */
 
 process lima {
   label 'lima'
@@ -13,6 +17,9 @@ process lima {
   tuple val(meta), path("*.pbi"), emit: pbi
   tuple val(meta), path("*.consensusreadset.xml"), emit: xml
   tuple val(meta), path ("*.{json,lima.*}"), emit : logs
+
+  when:
+  task.ext.when == null || task.ext.when
 
   script:
   def args = task.ext.args ?: ''

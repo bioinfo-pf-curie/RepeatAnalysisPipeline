@@ -180,51 +180,21 @@ workflow {
   ******************************************
   */
 
-  if (params.do_extractHifi) {
+  extracthifi(
+    inputCh
+  )
 
-    /*
-    ******************************************
-    *  STEP 1.A : ExtractHifi                *
-    ******************************************
-    */
+  callingCCS(
+    inputCh.combine(nbChunksCh),
+    chunksCh.collect()
+  )
 
-    // PROCESS: ExtractHifi
-    // Process never tested because, no input file to test
-    extracthifi(
-      inputCh
-    )
-    ChinputCcsReport = extracthifi.out.bam_after_extracthifi
-    ChinputRemovePrimers = extracthifi.out.bam_after_extracthifi
-  } else {
+  mergingCCS(
+    callingCCS.out.bam.groupTuple(),
+    callingCCS.out.xml.groupTuple()
+  )
 
-  /*
-  ******************************************
-  *  STEP 1.B.1 : callingCCS               *
-  ******************************************
-  */
-
-    callingCCSCh = inputCh.combine(nbChunksCh)
-
-    // PROCESS: callingCCS
-    callingCCS(
-      callingCCSCh,
-      chunksCh.collect()
-    )
-    ChchunksCCSBams = callingCCS.out.bam_after_callingCCS
-    ChchunksCCSConsensusReadSet = callingCCS.out.xml_after_callingCCS
-    ChReport = callingCCS.out.report_after_callingCCS
-
-    ChInputMergingCCSBam = ChchunksCCSBams.groupTuple()
-    ChInputMergingCCSXml = ChchunksCCSConsensusReadSet.groupTuple()
-
-    mergingCCS(
-      ChInputMergingCCSBam,
-      ChInputMergingCCSXml
-    )
-    ChinputCcsReport = mergingCCS.out.bam_after_mergeCCS
-    ChinputRemovePrimers = mergingCCS.out.bam_after_mergeCCS
-  }
-
+  chInputReads = params.do_extractHifi ?  extracthifi.out.bam : mergingCCS.out.bam
 
   /*
   *********************************
@@ -234,7 +204,7 @@ workflow {
 
   // TODO - Issue #6 erreur env conda . import pandas
   //ccsReport(
-  //  ChinputCcsReport,
+  //  chInputReads,
   //)
   //ChCcsReport = ccsReport.out.report_after_ccsReport
  
@@ -245,12 +215,9 @@ workflow {
   *               Lima step one                          *
   ********************************************************
   */
-  /*
-  *  From PacBioIsoSeq3 removePrimers and Gitlab BBA/DM1_repeat
-  */
 
   demultiplexBarcodes(
-    ChinputRemovePrimers,
+    chInputReads,
     chBarcodes
   )
 
@@ -268,7 +235,6 @@ workflow {
   chDepxBams
     .concat(chDepxPbi)
     .groupTuple()
-    .view()
     .set{chDepxInputs}
 
   /*
@@ -299,6 +265,8 @@ workflow {
   pbindex(
     pbmm2.out.bam
   )
+
+  pbindex.out.bam.view()
 
   /*
   ********************************************************
