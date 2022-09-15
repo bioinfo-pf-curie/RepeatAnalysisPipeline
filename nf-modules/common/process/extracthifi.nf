@@ -15,7 +15,7 @@ process extracthifi {
 
   output:
 //  tuple val(name),file("*.ccs.{bam,bai}") into input_hifiReportCh, input_LimaCh
-    tuple val(meta),path("*.ccs.{bam,bai}"), emit : bam_after_extracthifi
+    tuple val(meta),path("*.ccs.{bam,bam.bai}"), emit : bam_after_extracthifi
 
   when:
   params.do_extractHifi
