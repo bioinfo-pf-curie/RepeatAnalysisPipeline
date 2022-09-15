@@ -57,7 +57,7 @@ process mapping {
 
     shell :
     '''
-    array=($(ls !{params.outDir}second_lima/sec.demux.*.CCS.*--*.bam))
+    array=($(ls !{params.outDir}second_lima/sec.demux.*.CCS.*forward--*reverse.bam))
     #echo ${array[@]}
     for x in "${array[@]}";do
       echo "$x"

@@ -97,7 +97,7 @@ process removePrimers {
          --min-score 80 \
          --min-ref-span 0.5 \
          --min-scoring-regions 2\
-         ${params.outDir}mergeCCS/${meta.prefix}_merged.ccs.bam\
+         ${params.outDir}FinalCCS/${meta.prefix}_merged.ccs.bam\
          $barcode \
          demux.${meta.prefix}.CCS.bam
     """
