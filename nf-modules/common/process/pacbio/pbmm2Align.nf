@@ -2,7 +2,7 @@
  * pacbio - mapping with pbmm2/minimap2
  */
 
-process pbmm2 {
+process pbmm2Align {
   label 'mapping'
   label 'lowCpu'
   label 'extraMem'
@@ -21,6 +21,12 @@ process pbmm2 {
   def prefix = task.ext.prefix ?: bam.baseName
   def args = task.ext.args ?: ''
   """
-  pbmm2_extension.sh ${args} ${fasta} ${bam} ${prefix}_mapped.bam
+  pbmm2 align --sort \
+            -j ${task.cpus} \
+            ${args} \
+            ${fasta} \
+            ${bam} \
+            ${prefix}_mapped.bam
+
   """
 }

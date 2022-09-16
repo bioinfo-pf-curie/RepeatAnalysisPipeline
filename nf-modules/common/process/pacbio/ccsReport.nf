@@ -3,7 +3,7 @@
  */
 
 process ccsReport {
-  label 'ccs'
+  label 'ccsReport'
   label 'lowCpu'
   label 'medMem'
 

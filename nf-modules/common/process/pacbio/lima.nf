@@ -16,7 +16,9 @@ process lima {
   tuple val(meta), path("*.bam"), emit: bam
   tuple val(meta), path("*.pbi"), emit: pbi
   tuple val(meta), path("*.consensusreadset.xml"), emit: xml
-  tuple val(meta), path ("*.{json,lima.*}"), emit : logs
+  tuple val(meta), path ("*.json"), emit : json
+  tuple val(meta), path ("*.lima.counts"), emit : counts
+  tuple val(meta), path ("*.lima.{guess,report,summary}"), emit : logs
 
   when:
   task.ext.when == null || task.ext.when

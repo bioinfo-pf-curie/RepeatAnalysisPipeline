@@ -2,11 +2,11 @@ name: ccsReport
 channels:
   - bioconda
   - conda-forge
-  - anaconda
 dependencies:
-  - conda-forge::python=3.7.10=hffdb5ce_100_cpython
-  - bioconda::pysam=0.19.1=py37h8fe4cdf_0
-  - conda-forge::matplotlib=3.3.4=py37h89c1867_0
+  - python=3.7.6=cpython_h8356626_6
   - conda-forge::numpy=1.21.6=py37h976b520_0
-  - conda-forge::pandas=0.23.4=py37h637b7d7_1000
-  - conda-forge::seaborn=0.11.1=hd8ed1ab_1
+  - conda-forge::setuptools=63.1.0=py37h89c1867_0
+  - conda-forge::libgcc-ng=12.1.0=h8d9b700_16
+  - conda-forge::pandas
+  - bioconda::pysam=0.19.1=py37h8fe4cdf_0
+  - conda-forge::matplotlib-base

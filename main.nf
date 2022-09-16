@@ -44,6 +44,25 @@ def setMetaBarcode(row){
   return map
 }
 
+def setBamType(row){
+  def map = []
+  row[1].eachWithIndex() { file,i ->
+    s = file.toString()
+    meta = row[0].clone()
+    if (s =~ /forward.*forward.bam/){
+      meta.strandness = 'forward-forward'
+    }else if( s =~ /forward.*reverse.bam/ ){
+      meta.strandness = 'forward-reverse'
+    }else if ( s =~ /reverse.*reverse.bam/ ){
+      meta.strandness = 'reverse-reverse'
+    }
+    map += [meta, file]
+  }
+  return map
+}
+                                                                                                                                                                                                            
+
+
 /*
 ===================================
   SET UP CONFIGURATION VARIABLES
@@ -158,7 +177,7 @@ include { mergingCCS } from './nf-modules/common/process/pacbio/mergingCCS'
 include { ccsReport } from './nf-modules/common/process/pacbio/ccsReport'
 include { lima as demultiplexBarcodes } from './nf-modules/common/process/pacbio/lima'
 include { lima as removePrimers } from './nf-modules/common/process/pacbio/lima'
-include { pbmm2 } from './nf-modules/common/process/pacbio/pbmm2'
+include { pbmm2Align } from './nf-modules/common/process/pacbio/pbmm2Align'
 include { pbindex } from './nf-modules/common/process/pacbio/pbindex'
 include { bamsieve } from './nf-modules/common/process/pacbio/bamsieve'
 
@@ -202,12 +221,9 @@ workflow {
   ********************************
   */
 
-  // TODO - Issue #6 erreur env conda . import pandas
-  //ccsReport(
-  //  chInputReads,
-  //)
-  //ChCcsReport = ccsReport.out.report_after_ccsReport
- 
+  ccsReport(
+    chInputReads,
+  )
 
   /*
   ********************************************************
@@ -243,13 +259,18 @@ workflow {
   ********************************************************
   */
 
+  chDepxInputs.view()
+
   removePrimers(
     chDepxInputs,
     chPrimers
   )
 
   // Separate forward and reverse bam files
-  ChinputMappingBam = removePrimers.out.bam.transpose()
+  removePrimers.out.bam
+    .flatMap { it -> setBamType(it) }
+    .collate(2)
+    .set { chUnmappedBam }
 
   /*
   ********************************************************
@@ -257,16 +278,14 @@ workflow {
   ********************************************************
   */
 
-  pbmm2(
-    ChinputMappingBam,
+  pbmm2Align(
+    chUnmappedBam,
     chFasta
   )
 
   pbindex(
-    pbmm2.out.bam
+    pbmm2Align.out.bam
   )
-
-  pbindex.out.bam.view()
 
   /*
   ********************************************************
@@ -274,8 +293,13 @@ workflow {
   ********************************************************
   */
 
+  pbmm2Align.out.bam
+    .join(pbindex.out.bam)
+    .map { it -> [it[0], [it[1][0], it[2]]]}
+    .set{ chBamWithPbi }
+  
   bamsieve(
-    pbindex.out.bam
+    chBamWithPbi
   )
 }
 
