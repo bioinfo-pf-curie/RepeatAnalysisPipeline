@@ -98,8 +98,9 @@ if ((params.reads && params.samplePlan) || (params.readPaths && params.samplePla
 
 chFasta      = params.fasta                 ? Channel.fromPath(params.fasta, checkIfExists: true).collect()                  : Channel.empty()
 chMetadata   = params.metadata              ? Channel.fromPath(params.metadata, checkIfExists: true).collect()               : Channel.empty()
-chBarcodes   = params.barcodeFirstLima      ? Channel.fromPath(params.barcodeFirstLima, checkIfExists: true).collect()       : Channel.empty()
-chPrimers    = params.barcodeSecondLima     ? Channel.fromPath(params.barcodeSecondLima, checkIfExists: true).collect()      : Channel.empty() 
+chBarcodes   = params.barcodes              ? Channel.fromPath(params.barcodes, checkIfExists: true).collect()               : Channel.empty()
+chPrimers    = params.primers               ? Channel.fromPath(params.primers, checkIfExists: true).collect()                : Channel.empty() 
+chBed        = params.bed                   ? Channel.fromPath(params.bed, checkIfExists: true).collect()                    : Channel.empty()
 
 // Stage config files
 multiqcConfigCh = Channel.fromPath(params.multiqcConfig)
@@ -107,7 +108,7 @@ outputDocsCh = Channel.fromPath("$projectDir/docs/output.md")
 outputDocsImagesCh = file("$projectDir/docs/images/", checkIfExists: true)
 
 // CCS options:
-if (params.nbChunks >= 1 && !params.do_extractHifi) {
+if (params.nbChunks >= 1 && !params.hifi) {
   nbChunksCh = Channel.of(1..params.nbChunks)
   chunksCh = Channel.of(params.nbChunks)
 } else if (params.nbChunks > 50) {
@@ -128,15 +129,13 @@ summary = [
   'Run Name': customRunName,
   'Metadata': params.metadata,
   'Sampleplan' : params.samplePlan ?: null,
+  'Hifi reads' : params.hifi ? 'Yes' : 'No',
   'Genome' : params.genome,
   'Fasta' : params.fasta,
   'BarcodeFirstLima': params.barcodeFirstLima,
   'BarcodeSecondLima': params.barcodeSecondLima,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
-  //'skip_OICCS': params.skip_OICCS, /// change into do_extractHifi more understandable
-  // if skip_OICCS == true , you need to do callingCCS and deactivate extractHifi, If skip_OICCS == false, activate extractHifi and deactivate callingCCS
-  'do_extractHifi' : params.do_extractHifi, // new "skip_OICCS" option
   'Nb chunks' : params.nbChunks,
   'Profile' : workflow.profile,
   'OutDir' : params.outDir,
@@ -167,6 +166,7 @@ Channel
 */
 
 // Workflows
+include { repeatsAnalysisTools } from './nf-modules/local/subworkflow/pacbioRAT'
 
 // Processes
 include { getSoftwareVersions } from './nf-modules/common/process/utils/getSoftwareVersions'
@@ -180,6 +180,7 @@ include { lima as removePrimers } from './nf-modules/common/process/pacbio/lima'
 include { pbmm2Align } from './nf-modules/common/process/pacbio/pbmm2Align'
 include { pbindex } from './nf-modules/common/process/pacbio/pbindex'
 include { bamsieve } from './nf-modules/common/process/pacbio/bamsieve'
+include { samtoolsIndex } from './nf-modules/common/process/samtools/samtoolsIndex'
 
 
 /*
@@ -194,10 +195,8 @@ workflow {
   main:
 
   /*
-  ******************************************
-  *  STEP 1 : ExtractHifi or CallingCCS    *
-  ******************************************
-  */
+   * ExtractHifi or CallingCCS
+   */
 
   extracthifi(
     inputCh
@@ -213,24 +212,21 @@ workflow {
     callingCCS.out.xml.groupTuple()
   )
 
-  chInputReads = params.do_extractHifi ?  extracthifi.out.bam : mergingCCS.out.bam
+  chInputReads = params.hifi ?  extracthifi.out.bam : mergingCCS.out.bam
 
   /*
-  *********************************
-  *  STEP 1.C : CCS report        *
-  ********************************
-  */
+   * CCS report 
+   */
 
   ccsReport(
     chInputReads,
   )
 
   /*
-  ********************************************************
-  *  STEP 2.A : Primer Removal and demultiplexing        *
-  *               Lima step one                          *
-  ********************************************************
-  */
+   * Demultiplexing
+   */
+
+  chInputReads.view()
 
   demultiplexBarcodes(
     chInputReads,
@@ -254,10 +250,8 @@ workflow {
     .set{chDepxInputs}
 
   /*
-  ********************************************************
-  *  STEP 2.B : Primer Removal and demultiplexing        *
-  ********************************************************
-  */
+   * Primer Removal
+   */
 
   chDepxInputs.view()
 
@@ -273,10 +267,8 @@ workflow {
     .set { chUnmappedBam }
 
   /*
-  ********************************************************
-  *  STEP 3 : Mapping                                    *
-  ********************************************************
-  */
+   * Mapping
+   */
 
   pbmm2Align(
     chUnmappedBam,
@@ -288,19 +280,32 @@ workflow {
   )
 
   /*
-  ********************************************************
-  *  STEP 4 : Subset sequence                            *
-  ********************************************************
-  */
+   * Subset sequence 
+   */
 
   pbmm2Align.out.bam
     .join(pbindex.out.bam)
-    .map { it -> [it[0], [it[1][0], it[2]]]}
+    .map { it -> [it[0], it[1][0], it[2]]}
     .set{ chBamWithPbi }
   
   bamsieve(
     chBamWithPbi
   )
+
+  samtoolsIndex(
+    bamsieve.out.bam
+  )
+
+  /*
+   * Repeats Analysis Tools
+   */
+
+  repeatsAnalysisTools(
+    bamsieve.out.bam.join(samtoolsIndex.out.bai),
+    chBed,
+    chFasta
+  )
+
 }
 
 workflow.onComplete {

@@ -1,0 +1,15 @@
+name: pacbioRAT
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - conda-forge::python=3.7.10=hffdb5ce_100_cpython
+  - conda-forge::numpy=1.21.6
+  - conda-forge::pandas=0.23.4
+  - bioconda::pysam=0.19.1
+  - conda-forge::matplotlib=3.3.4
+  - conda-forge::seaborn=0.11.1
+  - bioconda::mappy=2.24
+  - anaconda::scikit-learn=1.0.2
+  - bioconda::pbcore=2.1.2
+

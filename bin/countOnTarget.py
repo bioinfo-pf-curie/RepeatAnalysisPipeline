@@ -1,4 +1,4 @@
-#! /home/UNIXHOME/jharting/anaconda2/bin/python
+#!/usr/bin/env python
 
 import pandas as pd
 import sys,os,pysam

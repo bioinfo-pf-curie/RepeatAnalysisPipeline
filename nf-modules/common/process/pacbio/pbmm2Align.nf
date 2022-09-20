@@ -3,7 +3,7 @@
  */
 
 process pbmm2Align {
-  label 'mapping'
+  label 'pbmm2'
   label 'lowCpu'
   label 'extraMem'
 

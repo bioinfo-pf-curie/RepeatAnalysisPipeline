@@ -1,4 +1,4 @@
-#! /usr/bin/python
+#!/usr/bin/env python
 
 import sys
 from resources.extract import extractRegion,fqRec,Extract_Exception

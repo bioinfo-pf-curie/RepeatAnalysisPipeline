@@ -10,17 +10,16 @@ Based on PacBioIsoSeq3 (https://gitlab.curie.fr/data-analysis/pacbioisoseq3) and
 
 ## Introduction
 
-Aim : writting a previous analysis in DM1_repeat in pipeline format according to nextflow-template with dsl 2 and geniac
-
-Pipeline developped to assess the expansions of repeated CTG triplets in Steinert's myotonic dystrophy (DM1: neuromuscular disease).
+The Pacbio repeat analysis pipeline has been  developped to assess the expansions of repeated CTG triplets in Pacbio data.
+It is based on the [Pacbio repeat analysis tools](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools).
 
 ## Pipeline summary
 
-According to PacBio [`RepeatAnalysisTools`](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools) and previous analysis maded by @talaeita, this pipeline contains 3 steps :
 1. CCS / HiFi : Generate CCS or extractHiFi if they are generated on the instrument Sequel IIe  ([`CCS`](https://github.com/PacificBiosciences/ccs)) / ([`extracthifi`](https://github.com/PacificBiosciences/extracthifi))
 2. Demultiplexing ([`lima`](https://lima.how/))
+3. Primers cleaning ([`lima`](https://lima.how/))
 3. Alignment ([`Minimap2`](https://github.com/lh3/minimap2)) / ([`pbmm2`](https://github.com/PacificBiosciences/pbmm2))
-4. Make report with results ([`MakeReport.sh`](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools))
+4. Repeat analysis tools ([`pacbioRAT`](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools))
 
 ### Quick help
 
@@ -157,7 +156,7 @@ For more details see  [Reference genomes](docs/referenceGenomes.md).
 
 ## Credits
 
-This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina.Alaeitabar, Sonia.Lameiras, Sylvain.Baulande, Nicolas.Servant, Elodie Chapeaublanc, Philippe Hupé)
+This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina Alaeitabar, Elodie Chapeaublanc, Sonia Lameiras, Sylvain Baulande, Nicolas.Servant)
 
 ## Contacts
 

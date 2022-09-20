@@ -3,10 +3,11 @@ channels:
   - bioconda
   - conda-forge
 dependencies:
-  - python=3.7.6=cpython_h8356626_6
-  - conda-forge::numpy=1.21.6=py37h976b520_0
-  - conda-forge::setuptools=63.1.0=py37h89c1867_0
-  - conda-forge::libgcc-ng=12.1.0=h8d9b700_16
-  - conda-forge::pandas
-  - bioconda::pysam=0.19.1=py37h8fe4cdf_0
-  - conda-forge::matplotlib-base
+  - conda-forge::python=3.10.6=h582c2e5_0_cpython
+  - conda-forge::pip=22.2.2=pyhd8ed1ab_0
+  - conda-forge::matplotlib-base=3.6.0=py310h8d5ebf3_0
+  - conda-forge::seaborn=0.12.0=hd8ed1ab_0
+  - pip:
+    - numpy==1.23.3
+    - pandas==1.4.4
+    - pysam==0.19.1

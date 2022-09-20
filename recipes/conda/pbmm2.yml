@@ -1,4 +1,4 @@
-name: mapping
+name: pbmm2
 channels:
 - bioconda
 - conda-forge
