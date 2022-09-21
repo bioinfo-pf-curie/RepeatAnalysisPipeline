@@ -35,20 +35,20 @@ customRunName = NFTools.checkRunName(workflow.runName, params.name)
 // Set the meta.barcode value
 def setMetaBarcode(row){
   def map = []
-  row[1].eachWithIndex() { file,i ->
-    s = file.toString()
-    meta = row[0].clone()
+  row[1].each() { it ->
+    def s = it.toString()
+    def meta = row[0].clone()
     meta.barcode = s.substring(s.indexOf(".CCS.") + 5, s.indexOf(".bam"));
-    map += [meta, file]
+    map += [meta, it]
   }
   return map
 }
 
 def setBamType(row){
   def map = []
-  row[1].eachWithIndex() { file,i ->
-    s = file.toString()
-    meta = row[0].clone()
+  row[1].each() { it ->
+    def s = it.toString()
+    def meta = row[0].clone()
     if (s =~ /forward.*forward.bam/){
       meta.strandness = 'forward-forward'
     }else if( s =~ /forward.*reverse.bam/ ){
@@ -56,7 +56,7 @@ def setBamType(row){
     }else if ( s =~ /reverse.*reverse.bam/ ){
       meta.strandness = 'reverse-reverse'
     }
-    map += [meta, file]
+    map += [meta, it]
   }
   return map
 }
@@ -78,8 +78,8 @@ params.fasta = NFTools.getGenomeAttribute(params, 'fasta')
 */
 
 // Genome-based variables
-if (!params.genome){
-  exit 1, "No genome provided. The --genome option is mandatory"
+if (!params.genome && !params.fasta){
+  exit 1, "No genome provided. See the --genome option or specify the --fasta sequence directly"
 }
 
 if (params.genomes && params.genome && !params.genomes.containsKey(params.genome)) {
@@ -108,13 +108,14 @@ outputDocsCh = Channel.fromPath("$projectDir/docs/output.md")
 outputDocsImagesCh = file("$projectDir/docs/images/", checkIfExists: true)
 
 // CCS options:
-if (params.nbChunks >= 1 && !params.hifi) {
+if (params.hifi){
+  nbChunksCh = Channel.empty()
+  chunksCh = Channel.empty()
+} else if (params.nbChunks >= 1 && params.nbChunks <= 50 && !params.hifi) {
   nbChunksCh = Channel.of(1..params.nbChunks)
   chunksCh = Channel.of(params.nbChunks)
-} else if (params.nbChunks > 50) {
-  exit 1, "params.nbChunks is maximum 50. Please choose smaller chunk."
-} else if (params.nbChunks < 0) {
-  exit 1, "params.nbChunks is negative: Please choose between 1 to 50."
+} else {
+  exit 1, "Error - nbChunks must be set between 0 and 50."
 }
 
 /*
@@ -132,8 +133,9 @@ summary = [
   'Hifi reads' : params.hifi ? 'Yes' : 'No',
   'Genome' : params.genome,
   'Fasta' : params.fasta,
-  'BarcodeFirstLima': params.barcodeFirstLima,
-  'BarcodeSecondLima': params.barcodeSecondLima,
+  'Barcodes': params.barcodes,
+  'Primers': params.primers,
+  'Bed': params.bed,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
   'Nb chunks' : params.nbChunks,
@@ -226,8 +228,6 @@ workflow {
    * Demultiplexing
    */
 
-  chInputReads.view()
-
   demultiplexBarcodes(
     chInputReads,
     chBarcodes
@@ -235,25 +235,31 @@ workflow {
 
   // Transform lima outputs
   demultiplexBarcodes.out.bam
-    .flatMap { it -> setMetaBarcode(it) }
-    .collate(2)
+    .map { it -> setMetaBarcode(it) }
+    .flatten()
+    .buffer(size: 2)
     .set{chDepxBams}
 
+  chDepxBams.count().view()
+
   demultiplexBarcodes.out.pbi
-    .flatMap { it -> setMetaBarcode(it) }
-    .collate(2)
+    .map { it -> setMetaBarcode(it) }
+    .flatten()
+    .buffer(size: 2)
     .set{chDepxPbi}
-  
+
+  chDepxPbi.count().view()
+
   chDepxBams
-    .concat(chDepxPbi)
-    .groupTuple()
+    .join(chDepxPbi)
+    .map { it -> [it[0],[it[1],it[2]]]}
     .set{chDepxInputs}
+
+  chDepxInputs.count().view()
 
   /*
    * Primer Removal
    */
-
-  chDepxInputs.view()
 
   removePrimers(
     chDepxInputs,
@@ -262,8 +268,9 @@ workflow {
 
   // Separate forward and reverse bam files
   removePrimers.out.bam
-    .flatMap { it -> setBamType(it) }
-    .collate(2)
+    .map { it -> setBamType(it) }
+    .flatten()   
+    .buffer(size: 2)
     .set { chUnmappedBam }
 
   /*

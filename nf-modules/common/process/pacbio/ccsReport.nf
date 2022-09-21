@@ -8,13 +8,13 @@ process ccsReport {
   label 'medMem'
 
   input:
-  tuple val(meta), path(ccs)
+  tuple val(meta), path(bam)
 
   output:
   path("*.{csv,png}"), emit: report
 
   script:
   """
-  ccsReport.py --ccs ${meta.prefix}_merged.ccs.bam --n ${meta.prefix}
+  ccsReport.py --ccs ${bam} --n ${meta.prefix}
   """
 }
