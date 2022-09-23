@@ -32,6 +32,6 @@ process callingCCS {
     -j ${task.cpus} \
     --report-file ${meta.prefix}.ccs.report.txt \
     ${opts}
-  echo \$(ccs --version | head -1 | sed -e 's/ (.*$//') > versions.txt
+  echo \$(ccs --version | head -1 | sed -e 's/ (.*\$//') > versions.txt
   """
 }

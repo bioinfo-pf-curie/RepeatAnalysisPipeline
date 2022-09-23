@@ -28,6 +28,6 @@ process pbmm2Align {
             ${fasta} \
             ${bam} \
             ${prefix}_mapped.bam
-  echo $(pbmm2 --version | head -1) > versions.txt
+  echo \$(pbmm2 --version | head -1) > versions.txt
   """
 }

@@ -23,7 +23,6 @@ process extracthifi {
   extracthifi \$readsbamFile ${meta.prefix}.hifi.bam
   samtools sort ${meta.prefix}.hifi.bam --threads 4 > ${meta.prefix}.ccs.bam
   samtools index ${meta.prefix}.ccs.bam
-  echo \$(extracthifi --version | head -1 | sed -e 's/ (.*$//') > versions.txt
+  echo \$(extracthifi --version | head -1 | sed -e 's/ (.*\$//') > versions.txt
   """
-
 }

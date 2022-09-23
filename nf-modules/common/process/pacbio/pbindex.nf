@@ -20,6 +20,6 @@ process pbindex {
   script:
   """
   pbindex ${bam[0]}
-  echo \$(pbindex --version | head -1 | sed -e 's/ (.*$//') > versions.txt
+  echo \$(pbindex --version | head -1 | sed -e 's/ (.*\$//') > versions.txt
   """
 }

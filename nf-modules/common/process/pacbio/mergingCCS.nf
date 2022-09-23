@@ -21,6 +21,6 @@ process mergingCCS {
   script:
   """
   pbmerge -o ${meta.prefix}_merged.ccs.bam *.bam
-  echo \$(pbmerge --version | head -1 | sed -e 's/ (.*$//') > versions.txt
+  echo \$(pbmerge --version | head -1 | sed -e 's/ (.*\$//') > versions.txt
   """
 }
