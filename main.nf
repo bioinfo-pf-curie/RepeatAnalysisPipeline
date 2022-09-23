@@ -136,6 +136,7 @@ summary = [
   'Barcodes': params.barcodes,
   'Primers': params.primers,
   'Bed': params.bed,
+  'Flanking size': params.flanksize,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
   'Nb chunks' : params.nbChunks,
@@ -271,6 +272,7 @@ workflow {
     .map { it -> setBamType(it) }
     .flatten()   
     .buffer(size: 2)
+    .filter {it -> it[0].strandness == 'forward-reverse'}
     .set { chUnmappedBam }
 
   /*

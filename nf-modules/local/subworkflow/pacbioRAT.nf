@@ -25,10 +25,10 @@ workflow repeatsAnalysisTools {
     bed
   )
 
-  coveragePlot(
-    bam,
-    bed
-  )
+//  coveragePlot(
+//    bam,
+//    bed
+//  )
 
   extractRegion(
     bam,
