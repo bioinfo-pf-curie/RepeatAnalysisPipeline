@@ -13,6 +13,7 @@ process bamsieve {
 
   output:
   tuple val(meta), path("*_subset.bam"), emit: bam
+  path("versions.txt"), emit: versions
 
   when:
   task.ext.when == null || task.ext.when
@@ -22,5 +23,6 @@ process bamsieve {
   def args = task.ext.args ?: ''
   """
   bamsieve ${args} ${bam} ${prefix}_subset.bam
+  echo "bamsieve "\$(bamsieve --version) > versions.txt
   """
 }

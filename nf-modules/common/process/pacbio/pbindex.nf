@@ -12,6 +12,7 @@ process pbindex {
 
   output:
   tuple val(meta), path("*.bam.pbi"), emit: bam
+  path("versions.txt"), emit: versions
 
   when:
   task.ext.when == null || task.ext.when
@@ -19,5 +20,6 @@ process pbindex {
   script:
   """
   pbindex ${bam[0]}
+  echo \$(pbindex --version | head -1 | sed -e 's/ (.*$//') > versions.txt
   """
 }

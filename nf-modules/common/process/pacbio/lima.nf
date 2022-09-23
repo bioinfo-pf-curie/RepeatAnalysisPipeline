@@ -19,6 +19,7 @@ process lima {
   tuple val(meta), path ("*.json"), emit : json
   tuple val(meta), path ("*.lima.counts"), emit : counts
   tuple val(meta), path ("*.lima.{guess,report,summary}"), emit : logs
+  path("versions.txt") , emit: versions
 
   when:
   task.ext.when == null || task.ext.when
@@ -31,5 +32,6 @@ process lima {
        ${ccs[0]} \
        ${fasta} \
        ${prefix}.CCS.bam
+  echo \$(lima --version | head -1) > versions.txt
   """
 }

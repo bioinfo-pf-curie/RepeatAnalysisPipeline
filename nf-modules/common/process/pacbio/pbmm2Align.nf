@@ -13,6 +13,7 @@ process pbmm2Align {
 
   output:
   tuple val(meta), path("*.{bam,bai}"), emit: bam
+  path ("versions.txt"), emit: versions
 
   when:
   task.ext.when == null || task.ext.when
@@ -27,6 +28,6 @@ process pbmm2Align {
             ${fasta} \
             ${bam} \
             ${prefix}_mapped.bam
-
+  echo $(pbmm2 --version | head -1) > versions.txt
   """
 }

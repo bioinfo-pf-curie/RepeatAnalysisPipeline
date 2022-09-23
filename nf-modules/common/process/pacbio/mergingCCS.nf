@@ -13,6 +13,7 @@ process mergingCCS {
 
   output:
   tuple val(meta),path("*.ccs.{bam,bam.pbi}"), emit : bam
+  path ("versions.txt"), emit: versions
 
   when:
   task.ext.when == null || task.ext.when
@@ -20,5 +21,6 @@ process mergingCCS {
   script:
   """
   pbmerge -o ${meta.prefix}_merged.ccs.bam *.bam
+  echo \$(pbmerge --version | head -1 | sed -e 's/ (.*$//') > versions.txt
   """
 }
