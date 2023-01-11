@@ -241,8 +241,6 @@ workflow {
     .buffer(size: 2)
     .set{chDepxBams}
 
-  chDepxBams.count().view()
-
   demultiplexBarcodes.out.pbi
     .map { it -> setMetaBarcode(it) }
     .flatten()

@@ -8,9 +8,7 @@
 * [Running the pipeline](#running-the-pipeline)
 * [Main arguments](#main-arguments)
     * [`-profile`](#-profile)
-    * [`--reads`](#-reads)
     * [`--samplePlan`](#-sampleplan)
-	* [`--design`](#--design) 
 * [Inputs](#inputs)
     * [`--singleEnd`](#--singleend)
 * [Reference genomes](#reference-genomes)
@@ -21,7 +19,6 @@
 * [Job resources](#job-resources)
 * [Other command line parameters](#other-command-line-parameters)
     * [`--skip*`](#-skip)
-    * [`--metadata`](#-metadata)
     * [`--outDir`](#-outdir)
     * [`-name`](#-name)
     * [`-resume`](#-resume)
@@ -50,7 +47,7 @@ NXF_OPTS='-Xms1g -Xmx4g'
 
 The typical command for running the pipeline is as follows:
 ```bash
-nextflow run main.nf --reads '*_R{1,2}.fastq.gz' -profile 'singularity'
+nextflow run main.nf --samplePlan 'MY_FILE' -profile 'singularity'
 ```
 
 This will launch the pipeline with the `singularity` configuration profile. See below for more information about profiles.
@@ -76,22 +73,6 @@ Use this option to set the [Nextflow profiles](profiles.md). For example:
 -profile singularity,cluster
 ```
 
-### `--reads`
-Use this to specify the location of your input FastQ files. For example:
-
-```bash
---reads 'path/to/data/sample_*_{1,2}.fastq'
-```
-
-Please note the following requirements:
-
-1. The path must be enclosed in quotes
-2. The path must have at least one `*` wildcard character
-3. When using the pipeline with paired end data, the path must use `{1,2}` notation to specify read pairs
-
-If left unspecified, a default pattern is used: `data/*{1,2}.fastq.gz`
-
-
 ### `--samplePlan`
 
 Use this to specify a `sample plan` file instead of a regular expression to find fastq files. For example :
@@ -103,41 +84,32 @@ Use this to specify a `sample plan` file instead of a regular expression to find
 The `sample plan` is a csv file with the following information (and no header) :
 
 ```
-Sample ID | Sample Name | /path/to/R1/fastq/file | /path/to/R2/fastq/file (for paired-end only)
+Sample ID | Sample Name | /path/to/input/folder
 ```
-
-### `--design`
-
-Specify a `design` file for extended analysis.
-
-```bash
---design 'path/to/data/design.csv'
-```
-
-The `design` is a custom csv file that list all experimental samples, their IDs, the associated control as well as any other useful metadata. It can contain any information you need during the analysis.
-The design is expected to be created with the following header :
-
-```bash
-SAMPLE_ID | VARIABLE1 | VARIABLE2
-```
-
-Importantly, defining a custom `design` file implies that you modify the variable `designHeader` in the `bin/apCheckDesign.py` script accordingly. For example: set `designHeader=['SAMPLE_ID', 'VARIABLE1', 'VARIABLE2']`. Modify also the `designCh` channel in the `main.nf` to use the custom information.
-
-
-
-The `--samplePlan` and the `--design` will be checked by the pipeline and have to be rigorously defined in order to make the pipeline work.
-If the `design` file is not specified, the pipeline will run over the first steps but the downstream analysis will be ignored.
 
 ## Inputs
 
-### `--singleEnd`
+### `--hifi`
 
-By default, the pipeline expects paired-end data. If you have single-end data, you need to specify `--singleEnd` on the command line when you launch the pipeline. A normal glob pattern, enclosed 
-in quotation marks, can then be used for `--reads`. For example:
+Specify that the input data have been generated from the Sequel IIe and contain hifi reads.  
+In this case, the pipeline will run the `extractHifi` process from Pacbio and will look for a `*.reads.bam` file.  
+If not specify, the pipeline will call CCS reads from the `*.subreads.bam` file.
 
-```bash
---singleEnd --reads '*.fastq.gz'
-```
+### `--nbChunks`
+
+Number of chunks to use to call CCS from subreads. Default is 10.
+
+### `--barcodes`
+
+List of Pacbio barcodes in `fasta` format. See in `test/data` for an example.
+
+### `--bed`
+
+A `bed` with the genomic coordinate of the region to look at.
+
+### `--primers`
+
+Pull of primers used during the experiment in `fasta` format. See in `test/data` for an example.
 
 ## Reference Genomes
 
@@ -151,10 +123,13 @@ You can find the keys to specify the genomes in the [genomes config file](../con
 
 * Human
   * `--genome hg38`
-* Mouse
-   * `--genome mm10`
-	
+  * `--genome hg19`
+   
 > There are numerous others - check the config file for more.
+
+### `--fasta`
+
+If you want to use a custom genome annotation, or a genome which is not available with the `--genome` option, you can specify a `fasta` file on the command line.
 
 ## Annotations
 

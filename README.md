@@ -57,6 +57,7 @@ INPUTS:
   --hifi               Specify that reads were generated with Sequel IIe
   --nbChunks INTEGER   Parallelize CCS via chunk.
   --primers  PATH      Path to fasta file with the list of primers to remove
+  --subset   INTEGER   Number of reads to subset before running pacbioRAT
 
 OTHER OPTIONS:
   --outDir PATH   The output directory where the results will be saved
