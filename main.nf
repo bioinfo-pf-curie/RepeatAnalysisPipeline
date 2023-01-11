@@ -157,8 +157,8 @@ Channel
   .from(file("${params.samplePlan}"))
   .splitCsv(header: false)
   .map{row ->
-      meta = [id:row[0], prefix:row[2]]
-      return [meta, file(row[1])]
+      meta = [id:row[0], prefix:row[1]]
+      return [meta, file(row[2])]
   }
   .set { inputCh }
 

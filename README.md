@@ -132,11 +132,11 @@ For details about the different profiles available, see [Profiles](docs/profiles
 
 ### Sample plan
 
-A sample plan is a csv file (comma separated) that lists all the samples with a biological IDs.
+A sample plan is a csv file (comma separated) that lists the Pacbio input folders.
 The sample plan is expected to contain the following fields (with no header):
 
 ```
-SAMPLE_ID,SAMPLE_NAME,path/to/R1/fastq/file,path/to/R2/fastq/file (for paired-end only)
+SAMPLE_ID,SAMPLE_NAME,path/to/input/folder
 ```
 
 ### Genome annotations
@@ -144,7 +144,7 @@ SAMPLE_ID,SAMPLE_NAME,path/to/R1/fastq/file,path/to/R2/fastq/file (for paired-en
 The pipeline does not provide any genomic annotations but expects them to be already available on your system. The path to the genomic annotations can be set with the `--genomeAnnotationPath` option as follows:
 
 ```bash
-nextflow run main.nf --samplePlan mySamplePlan.csv --design myDesign.csv --genome 'hg19' --genomeAnnotationPath /my/annotation/path --outDir /my/output/dir
+nextflow run main.nf --samplePlan mySamplePlan.csv --genome 'hg38' --genomeAnnotationPath /my/annotation/path --outDir /my/output/dir
 
 ```
 
