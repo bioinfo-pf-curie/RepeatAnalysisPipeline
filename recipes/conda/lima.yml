@@ -1,0 +1,5 @@
+name: lima
+channels:
+  - bioconda
+dependencies:
+  - bioconda::lima=2.6.0=h9ee0642_0

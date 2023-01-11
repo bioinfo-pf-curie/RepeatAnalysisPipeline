@@ -1,68 +1,78 @@
 # RepeatAnalysisPipeline
 
-Pipeline for Repeat Analyis from PacBio long read like in DM1 Project.
-Based on PacBioIsoSeq3 (https://gitlab.curie.fr/data-analysis/pacbioisoseq3) and DM1_repeat (https://gitlab.curie.fr/bba-analysis/dm1_repeat) writting by @talaeita 
+Pipeline for Repeat Analyis from PacBio long read data.
 
 [![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A519.10.0-brightgreen.svg)](https://www.nextflow.io/)
-[![Install with](https://anaconda.org/anaconda/conda-build/badges/installer/conda.svg)](https://conda.anaconda.org/anaconda)
+[![Install with conda](https://img.shields.io/badge/install%20with-conda-brightgreen.svg)](https://conda.anaconda.org/anaconda)
 [![Singularity Container available](https://img.shields.io/badge/singularity-available-7E4C74.svg)](https://singularity.lbl.gov/)
 [![Docker Container available](https://img.shields.io/badge/docker-available-003399.svg)](https://www.docker.com/)
 
 ## Introduction
 
-Aim : writting a previous analysis in DM1_repeat in pipeline format according to nextflow-template with dsl 2 and geniac
-
-Pipeline developped to assess the expansions of repeated CTG triplets in Steinert's myotonic dystrophy (DM1: neuromuscular disease). 
+The Pacbio repeat analysis pipeline has been  developped to assess the expansions of repeated CTG triplets in Pacbio data.
+It is based on the [Pacbio repeat analysis tools](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools).
 
 ## Pipeline summary
 
-According to PacBio Repeat Analysis Tools (https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools) and previous analysis maded by @talaeita, this pipeline contains 3 steps : 
-1. CCS (HiFi)
-2. Demultiplexing
-3. Alignment
-4. Export results
+1. CCS / HiFi : Generate CCS or extractHiFi if they are generated on the instrument Sequel IIe  ([`CCS`](https://github.com/PacificBiosciences/ccs)) / ([`extracthifi`](https://github.com/PacificBiosciences/extracthifi))
+2. Demultiplexing ([`lima`](https://lima.how/))
+3. Primers cleaning ([`lima`](https://lima.how/))
+3. Alignment ([`Minimap2`](https://github.com/lh3/minimap2)) / ([`pbmm2`](https://github.com/PacificBiosciences/pbmm2))
+4. Repeat analysis tools ([`pacbioRAT`](https://github.com/PacificBiosciences/apps-scripts/tree/master/RepeatAnalysisTools))
 
 ### Quick help
 
 ```bash
-nextflow run main.nf --help
-N E X T F L O W  ~  version 19.10.0
-Launching `main.nf` [stupefied_darwin] - revision: aa905ab621
-=======================================================
+N E X T F L O W  ~  version 21.10.6
+Launching `main.nf` [spontaneous_ramanujan] - revision: 8744e8c756
+------------------------------------------------------------------------
+
+______          _     _        ______                      _       
+| ___ \        | |   (_)       | ___ \                    | |      
+| |_/ /_ _  ___| |__  _  ___   | |_/ /___ _ __   ___  __ _| |_ ___ 
+|  __/ _` |/ __| '_ \| |/ _ \  |    // _ \ '_ \ / _ \/ _` | __/ __|
+| | | (_| | (__| |_) | | (_) | | |\ \  __/ |_) |  __/ (_| | |_\__ \
+\_|  \__,_|\___|_.__/|_|\___/  \_| \_\___| .__/ \___|\__,_|\__|___/
+                                         | |                       
+                                         |_|                       
+                           v1.0.0
+-------------------------------------------------------------------------
+-------------------------------------------------------------------------
 
 Usage:
+	
+The typical command for running the pipeline is as follows:
+		
+nextflow run main.nf --samplePlan PATH --genome STRING --genomeAnnotationPath PATH --profile STRING
+			
+MANDATORY ARGUMENTS:
+  --genome               STRING                                                                            Name of the reference genome.
+  --genomeAnnotationPath PATH                                                                              Path to genome annotations folder
+  --profile              STRING [conda, cluster, docker, multiconda, conda, path, multipath, singularity]  Configuration profile to use. Can use  multiple (comma separated).
+  --samplePlan           PATH                                                                              Path to sample plan (csv format) with raw reads
 
-Mandatory arguments:
---reads [file]                   Path to input data (must be surrounded with quotes)
---samplePlan [file]              Path to sample plan file if '--reads' is not specified
---genome [str]                   Name of the reference genome. See the `--genomeAnnotationPath` to defined the annotation path
--profile [str]                   Configuration profile to use (multiple profiles can be specified with comma separated values)
+INPUTS:
+  --barcodes PATH      Path to fasta or barcodeset file for demultiplexing
+  --bed      PATH      Path to BED file with genomic coordinates
+  --hifi               Specify that reads were generated with Sequel IIe
+  --nbChunks INTEGER   Parallelize CCS via chunk.
+  --primers  PATH      Path to fasta file with the list of primers to remove
+  --subset   INTEGER   Number of reads to subset before running pacbioRAT
 
-Inputs:
---design [file]                  Path to design file for extended analysis
---singleEnd [bool]               Specifies that the input is single-end reads
-
-Skip options: All are false by default
---skipSoftVersion [bool]         Do not report software version
---skipMultiQC [bool]             Skip MultiQC
-
-Other options:
---metadata [dir]                Add metadata file for multiQC report
---outDir [dir]                  The output directory where the results will be saved
--w/--work-dir [dir]             The temporary directory where intermediate data will be saved
--name [str]                      Name for the pipeline run. If not specified, Nextflow will automatically generate a random mnemonic
+OTHER OPTIONS:
+  --outDir PATH   The output directory where the results will be saved
 
 =======================================================
-Available profiles
--profile test                    Run the test dataset
--profile conda                   Build a new conda environment before running the pipeline. Use `--condaCacheDir` to define the conda cache path
--profile multiconda              Build a new conda environment per process before running the pipeline. Use `--condaCacheDir` to define the conda cache path
--profile path                    Use the installation path defined for all tools. Use `--globalPath` to define the installation path
--profile multipath               Use the installation paths defined for each tool. Use `--globalPath` to define the installation path
--profile docker                  Use the Docker images for each process
--profile singularity             Use the Singularity images for each process. Use `--singularityPath` to define the path of the singularity containers
--profile cluster                 Run the workflow on the cluster, instead of locally
-
+Available Profiles
+  -profile test                        Run the test dataset
+  -profile conda                       Build a new conda environment before running the pipeline. Use `--condaCacheDir` to define the conda cache path
+  -profile multiconda                  Build a new conda environment per process before running the pipeline. Use `--condaCacheDir` to define the conda cache path
+  -profile path                        Use the installation path defined for all tools. Use `--globalPath` to define the insallation path
+  -profile multipath                   Use the installation paths defined for each tool. Use `--globalPath` to define the insallation path
+  -profile docker                      Use the Docker images for each process
+  -profile singularity                 Use the Singularity images for each process. Use `--singularityPath` to define the insallation path
+  -profile cluster                     Run the workflow on the cluster, instead of locally
+  
 ```
 ### Quick run
 
@@ -80,7 +90,7 @@ nextflow run main.nf -profile test,conda
 #### Run the pipeline from a `sample plan` and a `design` file
 
 ```bash
-nextflow run main.nf --samplePlan mySamplePlan.csv --design myDesign.csv --genome 'hg19' --genomeAnnotationPath /my/annotation/path --outDir /my/output/dir
+nextflow run main.nf --samplePlan mySamplePlan.csv --genome 'hg19' --genomeAnnotationPath /my/annotation/path --outDir /my/output/dir
 
 ```
 
@@ -129,19 +139,6 @@ The sample plan is expected to contain the following fields (with no header):
 SAMPLE_ID,SAMPLE_NAME,path/to/R1/fastq/file,path/to/R2/fastq/file (for paired-end only)
 ```
 
-### Design control
-
-A design file is a csv file that provides additional details on the samples and how they should be processed.
-Here is a simple example:
-
-```
-SAMPLEID,CONTROLID,GROUP
-A949C08,A949C02,1
-...
-```
-
-<!-- TODO - update the design -->
-
 ### Genome annotations
 
 The pipeline does not provide any genomic annotations but expects them to be already available on your system. The path to the genomic annotations can be set with the `--genomeAnnotationPath` option as follows:
@@ -164,7 +161,7 @@ For more details see  [Reference genomes](docs/referenceGenomes.md).
 
 ## Credits
 
-This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina.Alaeitabar, Sonia.Lameiras, Sylvain.Baulande, Nicolas.Servant, Elodie Chapeaublanc, Philippe Huppé)
+This pipeline has been set up and written by the sequencing facility and the bioinformatics platform of the Institut Curie (Tina Alaeitabar, Elodie Chapeaublanc, Sonia Lameiras, Ismail Jamail, Sylvain Baulande, Nicolas.Servant)
 
 ## Contacts
 

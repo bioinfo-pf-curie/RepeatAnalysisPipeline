@@ -1,0 +1,11 @@
+name: extract_hifi
+channels:
+  - r
+  - defaults
+  - conda-forge
+  - bioconda
+  - anaconda
+dependencies:
+- bioconda::extracthifi=1.0.0=0
+- bioconda::pbbam=2.1.0=h3f0f298_1
+- bioconda::samtools=1.15.1=h1170115_0

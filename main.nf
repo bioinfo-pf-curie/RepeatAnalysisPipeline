@@ -5,16 +5,16 @@ Copyright Institut Curie 2019-2022
 This software is a computer program whose purpose is to analyze high-throughput sequencing data.
 You can use, modify and/ or redistribute the software under the terms of license (see the LICENSE file for more details).
 The software is distributed in the hope that it will be useful, but "AS IS" WITHOUT ANY WARRANTY OF ANY KIND.
-Users are therefore encouraged to test the software's suitability as regards their requirements in conditions enabling the security of their systems and/or data. 
+Users are therefore encouraged to test the software's suitability as regards their requirements in conditions enabling the security of their systems and/or data.
 The fact that you are presently reading this means that you have had knowledge of the license and that you accept its terms.
 */
 
 /*
 ========================================================================================
-                         DSL2 Template
+                         RepeatAnalysisPipeline
 ========================================================================================
-Analysis Pipeline DSL2 template.
-https://patorjk.com/software/taag/
+ RepeatAnalysisPipeline.
+ https://gitlab.curie.fr/echapeau/repeatanalysispipeline.git
 ----------------------------------------------------------------------------------------
 */
 
@@ -31,8 +31,37 @@ params.putAll(NFTools.lint(params, paramsWithUsage))
 customRunName = NFTools.checkRunName(workflow.runName, params.name)
 
 // Custom functions/variables
-mqcReport = []
-include {checkAlignmentPercent} from './lib/functions'
+
+// Set the meta.barcode value
+def setMetaBarcode(row){
+  def map = []
+  row[1].each() { it ->
+    def s = it.toString()
+    def meta = row[0].clone()
+    meta.barcode = s.substring(s.indexOf(".CCS.") + 5, s.indexOf(".bam"));
+    map += [meta, it]
+  }
+  return map
+}
+
+def setBamType(row){
+  def map = []
+  row[1].each() { it ->
+    def s = it.toString()
+    def meta = row[0].clone()
+    if (s =~ /forward.*forward.bam/){
+      meta.strandness = 'forward-forward'
+    }else if( s =~ /forward.*reverse.bam/ ){
+      meta.strandness = 'forward-reverse'
+    }else if ( s =~ /reverse.*reverse.bam/ ){
+      meta.strandness = 'reverse-reverse'
+    }
+    map += [meta, it]
+  }
+  return map
+}
+                                                                                                                                                                                                            
+
 
 /*
 ===================================
@@ -40,28 +69,22 @@ include {checkAlignmentPercent} from './lib/functions'
 ===================================
 */
 
-// Genome-based variables
-if (!params.genome){
-  exit 1, "No genome provided. The --genome option is mandatory"
-}
-
-if (params.genomes && params.genome && !params.genomes.containsKey(params.genome)) {
-  exit 1, "The provided genome '${params.genome}' is not available in the genomes file. Currently the available genomes are ${params.genomes.keySet().join(", ")}"
-}
-
-// Initialize variable from the genome.conf file
-//params.bowtie2Index = NFTools.getGenomeAttribute(params, 'bowtie2')
-
-// Stage config files
-multiqcConfigCh = Channel.fromPath(params.multiqcConfig)
-outputDocsCh = Channel.fromPath("$projectDir/docs/output.md")
-outputDocsImagesCh = file("$projectDir/docs/images/", checkIfExists: true)
+params.fasta = NFTools.getGenomeAttribute(params, 'fasta')
 
 /*
 ==========================
  VALIDATE INPUTS
 ==========================
 */
+
+// Genome-based variables
+if (!params.genome && !params.fasta){
+  exit 1, "No genome provided. See the --genome option or specify the --fasta sequence directly"
+}
+
+if (params.genomes && params.genome && !params.genomes.containsKey(params.genome)) {
+  exit 1, "The provided genome '${params.genome}' is not available in the genomes file. Currently the available genomes are ${params.genomes.keySet().join(", ")}"
+}
 
 if ((params.reads && params.samplePlan) || (params.readPaths && params.samplePlan)){
   exit 1, "Input reads must be defined using either '--reads' or '--samplePlan' parameter. Please choose one way"
@@ -73,11 +96,26 @@ if ((params.reads && params.samplePlan) || (params.readPaths && params.samplePla
 ==========================
 */
 
-if ( params.metadata ){
-  Channel
-    .fromPath( params.metadata )
-    .ifEmpty { exit 1, "Metadata file not found: ${params.metadata}" }
-    .set { metadataCh }
+chFasta      = params.fasta                 ? Channel.fromPath(params.fasta, checkIfExists: true).collect()                  : Channel.empty()
+chMetadata   = params.metadata              ? Channel.fromPath(params.metadata, checkIfExists: true).collect()               : Channel.empty()
+chBarcodes   = params.barcodes              ? Channel.fromPath(params.barcodes, checkIfExists: true).collect()               : Channel.empty()
+chPrimers    = params.primers               ? Channel.fromPath(params.primers, checkIfExists: true).collect()                : Channel.empty() 
+chBed        = params.bed                   ? Channel.fromPath(params.bed, checkIfExists: true).collect()                    : Channel.empty()
+
+// Stage config files
+multiqcConfigCh = Channel.fromPath(params.multiqcConfig)
+outputDocsCh = Channel.fromPath("$projectDir/docs/output.md")
+outputDocsImagesCh = file("$projectDir/docs/images/", checkIfExists: true)
+
+// CCS options:
+if (params.hifi){
+  nbChunksCh = Channel.empty()
+  chunksCh = Channel.empty()
+} else if (params.nbChunks >= 1 && params.nbChunks <= 50 && !params.hifi) {
+  nbChunksCh = Channel.of(1..params.nbChunks)
+  chunksCh = Channel.of(params.nbChunks)
+} else {
+  exit 1, "Error - nbChunks must be set between 0 and 50."
 }
 
 /*
@@ -87,12 +125,21 @@ if ( params.metadata ){
 */
 
 summary = [
+  'Pipeline Name': 'RepeatAnalysisPipeline',
   'Pipeline Release': workflow.revision ?: null,
   'Run Name': customRunName,
-  'Inputs' : params.samplePlan ?: params.reads ?: null,
+  'Metadata': params.metadata,
+  'Sampleplan' : params.samplePlan ?: null,
+  'Hifi reads' : params.hifi ? 'Yes' : 'No',
   'Genome' : params.genome,
+  'Fasta' : params.fasta,
+  'Barcodes': params.barcodes,
+  'Primers': params.primers,
+  'Bed': params.bed,
+  'Flanking size': params.flanksize,
   'Max Resources': "${params.maxMemory} memory, ${params.maxCpus} cpus, ${params.maxTime} time per job",
   'Container': workflow.containerEngine && workflow.container ? "${workflow.containerEngine} - ${workflow.container}" : null,
+  'Nb chunks' : params.nbChunks,
   'Profile' : workflow.profile,
   'OutDir' : params.outDir,
   'WorkDir': workflow.workDir
@@ -106,29 +153,42 @@ workflowSummaryCh = NFTools.summarize(summary, workflow, params)
 ==============================
 */
 
-// Load raw reads
-rawReadsCh = NFTools.getInputData(params.samplePlan, params.reads, params.readPaths, params.singleEnd, params)
-
-// Make samplePlan if not available
-sPlanCh = NFTools.getSamplePlan(params.samplePlan, params.reads, params.readPaths, params.singleEnd)
+Channel
+  .from(file("${params.samplePlan}"))
+  .splitCsv(header: false)
+  .map{row ->
+      meta = [id:row[0], prefix:row[2]]
+      return [meta, file(row[1])]
+  }
+  .set { inputCh }
 
 /*
 ==================================
            INCLUDE
 ==================================
-*/ 
+*/
 
 // Workflows
+include { repeatsAnalysisTools } from './nf-modules/local/subworkflow/pacbioRAT'
 
 // Processes
-include { getSoftwareVersions } from './nf-modules/common/process/getSoftwareVersions'
-include { outputDocumentation } from './nf-modules/common/process/outputDocumentation'
-include { fastqc } from './nf-modules/common/process/fastqc'
-include { multiqc } from './nf-modules/local/process/multiqc'
+include { getSoftwareVersions } from './nf-modules/common/process/utils/getSoftwareVersions'
+include { outputDocumentation } from './nf-modules/common/process/utils/outputDocumentation'
+include { extracthifi } from './nf-modules/common/process/pacbio/extracthifi'
+include { callingCCS } from './nf-modules/common/process/pacbio/callingCCS'
+include { mergingCCS } from './nf-modules/common/process/pacbio/mergingCCS'
+include { ccsReport } from './nf-modules/common/process/pacbio/ccsReport'
+include { lima as demultiplexBarcodes } from './nf-modules/common/process/pacbio/lima'
+include { lima as removePrimers } from './nf-modules/common/process/pacbio/lima'
+include { pbmm2Align } from './nf-modules/common/process/pacbio/pbmm2Align'
+include { pbindex } from './nf-modules/common/process/pacbio/pbindex'
+include { bamsieve } from './nf-modules/common/process/pacbio/bamsieve'
+include { samtoolsIndex } from './nf-modules/common/process/samtools/samtoolsIndex'
+
 
 /*
 =====================================
-            WORKFLOW 
+            WORKFLOW
 =====================================
 */
 
@@ -136,48 +196,123 @@ workflow {
   versionsCh = Channel.empty()
 
   main:
-    // Init Channels
-    fastqcMqcCh = Channel.empty()
 
-    // subroutines
-    outputDocumentation(
-      outputDocsCh,
-      outputDocsImagesCh
-    )
+  /*
+   * ExtractHifi or CallingCCS
+   */
 
-    // PROCESS: fastqc
-    if (! params.skipFastqc){
-      fastqc(
-        rawReadsCh
-      )
-      fastqcMqcCh = fastqc.out.results.collect()
-      versionsCh = versionsCh.mix(fastqc.out.versions)
-    }
+  extracthifi(
+    inputCh
+  )
 
-    //*******************************************
-    // MULTIQC
+  callingCCS(
+    inputCh.combine(nbChunksCh),
+    chunksCh.collect()
+  )
+
+  mergingCCS(
+    callingCCS.out.bam.groupTuple(),
+    callingCCS.out.xml.groupTuple()
+  )
+
+  chInputReads = params.hifi ?  extracthifi.out.bam : mergingCCS.out.bam
+
+  /*
+   * CCS report 
+   */
+
+  ccsReport(
+    chInputReads,
+  )
+
+  /*
+   * Demultiplexing
+   */
+
+  demultiplexBarcodes(
+    chInputReads,
+    chBarcodes
+  )
+
+  // Transform lima outputs
+  demultiplexBarcodes.out.bam
+    .map { it -> setMetaBarcode(it) }
+    .flatten()
+    .buffer(size: 2)
+    .set{chDepxBams}
+
+  demultiplexBarcodes.out.pbi
+    .map { it -> setMetaBarcode(it) }
+    .flatten()
+    .buffer(size: 2)
+    .set{chDepxPbi}
+
+  chDepxPbi.count().view()
+
+  chDepxBams
+    .join(chDepxPbi)
+    .map { it -> [it[0],[it[1],it[2]]]}
+    .set{chDepxInputs}
+
+  chDepxInputs.count().view()
+
+  /*
+   * Primer Removal
+   */
+
+  removePrimers(
+    chDepxInputs,
+    chPrimers
+  )
+
+  // Separate forward and reverse bam files
+  removePrimers.out.bam
+    .map { it -> setBamType(it) }
+    .flatten()   
+    .buffer(size: 2)
+    .filter {it -> it[0].strandness == 'forward-reverse'}
+    .set { chUnmappedBam }
+
+  /*
+   * Mapping
+   */
+
+  pbmm2Align(
+    chUnmappedBam,
+    chFasta
+  )
+
+  pbindex(
+    pbmm2Align.out.bam
+  )
+
+  /*
+   * Subset sequence 
+   */
+
+  pbmm2Align.out.bam
+    .join(pbindex.out.bam)
+    .map { it -> [it[0], it[1][0], it[2]]}
+    .set{ chBamWithPbi }
   
-    // Warnings that will be printed in the mqc report
-    warnCh = Channel.empty()
+  bamsieve(
+    chBamWithPbi
+  )
 
-    if (!params.skipMultiQC){
+  samtoolsIndex(
+    bamsieve.out.bam
+  )
 
-      getSoftwareVersions(
-        versionsCh.unique().collectFile()
-      )
+  /*
+   * Repeats Analysis Tools
+   */
 
-      multiqc(
-        customRunName,
-        sPlanCh.collect(),
-        metadataCh.ifEmpty([]),
-        multiqcConfigCh.ifEmpty([]),
-        fastqcMqcCh.ifEmpty([]),
-        getSoftwareVersions.out.versionsYaml.collect().ifEmpty([]),
-        workflowSummaryCh.collectFile(name: "workflow_summary_mqc.yaml"),
-        warnCh.collect().ifEmpty([])
-      )
-      mqcReport = multiqc.out.report.toList()
-    }
+  repeatsAnalysisTools(
+    bamsieve.out.bam.join(samtoolsIndex.out.bai),
+    chBed,
+    chFasta
+  )
+
 }
 
 workflow.onComplete {

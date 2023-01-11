@@ -1,22 +1,10 @@
 {
   "parameters": [
-    {
-      "name": "reads",
-      "label": "Input files",
-      "usage": "Path to input data (must be surrounded with quotes)",
-      "type": "path",
-      "choices": [],
-      "nargs": "+",
-      "default_value": null,
-      "pattern": ".*\\*.*",
-      "render": "textfield",
-      "arity": 0,
-      "group": "Mandatory arguments"
-    },
+
     {
       "name": "samplePlan",
       "label": "Input files",
-      "usage": "Path to sample plan (csv format) with raw reads (if `--reads` is not specified)",
+      "usage": "Path to sample plan (csv format) with raw reads",
       "type": "path",
       "choices": [],
       "nargs": "+",
@@ -26,21 +14,7 @@
       "arity": 0,
       "group": "Mandatory arguments"
     },
-    {
-      "name": "profile",
-      "label": "Configuration profile(s)",
-      "usage": "Configuration profile to use. Can use multiple (comma separated).",
-      "type": "string",
-      "choices": [
-        "conda", "cluster", "docker", "multiconda", "conda", "path", "multipath", "singularity"
-      ],
-      "nargs": "+",
-      "default_value": null,
-      "pattern": ".*",
-      "render": "textfield",
-      "arity": 0,
-      "group": "Mandatory arguments"
-    },
+
     {
       "name": "genome",
       "label": "Reference genome",
@@ -56,20 +30,6 @@
     },
 
     {
-      "name": "singleEnd",
-      "label": "Input files",
-      "usage": "For single-end input data",
-      "type": "boolean",
-      "nargs": 0,
-      "choices": [],
-      "default_value": false,
-      "pattern": "",
-      "render": "check-box",
-      "arity": 0,
-      "group": "Inputs"
-    },
-
-    {
       "name": "genomeAnnotationPath",
       "label": "Annotation path",
       "usage": "Path to genome annotations folder",
@@ -80,34 +40,86 @@
       "pattern": ".*\\*.*",
       "render": "textfield",
       "arity": 0,
-      "group": "References"
+      "group": "Mandatory arguments"
     },
 
     {
-      "name": "skipFastqc",
-      "label": "Skip Fastqc",
-      "usage": "Disable Fastqc",
-      "type": "boolean",
-      "nargs": 0,
-      "choices": [],
-      "default_value": false,
-      "pattern": "",
-      "render": "check-box",
+      "name": "profile",
+      "label": "Configuration profile(s)",
+      "usage": "Configuration profile to use. Can use multiple (comma separated).",
+      "type": "string",
+      "choices": [
+        "conda", "cluster", "docker", "multiconda", "conda", "path", "multipath", "singularity"
+      ],
+      "nargs": "+",
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
       "arity": 0,
-      "group": "Skip options"
+      "group": "Mandatory arguments"
+    },
+
+   {
+      "name": "nbChunks",
+      "label": "chunk number for CCS",
+      "usage": "Parallelize CCS via chunk.",
+      "type": "integer",
+      "choices": [],
+      "default_value": 10,
+      "pattern": ".*",
+      "render": "textfield",
+      "arity": 0,
+      "group": "Inputs"
+    },
+   {
+      "name": "subset",
+      "label": "reads subset",
+      "usage": "Number of reads to subset before running pacbioRAT",
+      "type": "integer",
+      "choices": [],
+      "default_value": 10000,
+      "pattern": ".*",
+      "render": "textfield",
+      "arity": 0,
+      "group": "Inputs"
+    },
+
+    {
+      "name": "barcodes",
+      "label": "List of barcodes to remove",
+      "usage": "Path to fasta or barcodeset file for demultiplexing",
+      "type": "path",
+      "choices": [],
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
+      "arity": 0,
+      "group": "Inputs"
+    },
+
+    {
+      "name": "primers",
+      "label": "List of primers to remove",
+      "usage": "Path to fasta file with the list of primers to remove",
+      "type": "path",
+      "choices": [],
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
+      "arity": 0,
+      "group": "Inputs"
     },
     {
-      "name": "skipMultiqc",
-      "label": "Skip MultiQC",
-      "usage": "Disable MultiQC",
-      "type": "boolean",
-      "nargs": 0,
+      "name": "bed",
+      "label": "Bed file for target analysis",
+      "usage": "Path to BED file with genomic coordinates",
+      "type": "path",
       "choices": [],
-      "default_value": false,
-      "pattern": "",
-      "render": "check-box",
+      "default_value": null,
+      "pattern": ".*",
+      "render": "textfield",
       "arity": 0,
-      "group": "Skip options"
+      "group": "Inputs"
     },
 
     {
@@ -123,44 +135,20 @@
       "arity": 0,
       "group": "Other options"
     },
+
     {
-      "name": "multiqcConfig",
-      "label": "MultiQC configuration file",
-      "usage": "Specify a custom config file for MultiQC",
-      "type": "path",
-      "nargs": 1,
+      "name": "hifi",
+      "label": "Hifi reads",
+      "usage": "Specify that reads were generated with Sequel IIe",
+      "type": "boolean",
+      "nargs": 0,
       "choices": [],
-      "default_value": null,
-      "pattern": ".*",
-      "render": "file",
+      "default_value": true,
+      "pattern": "",
+      "render": "check-box",
       "arity": 0,
-      "group": "Other options"
-    },
-    {
-      "name": "metadata",
-      "label": "MultiQC metadata file",
-      "usage": "Specify a custom metadata file for MultiQC",
-      "type": "path",
-      "nargs": 1,
-      "choices": [],
-      "default_value": null,
-      "pattern": ".*",
-      "render": "file",
-      "arity": 0,
-      "group": "Other options"
-    },
-    {
-      "name": "name",
-      "label": "Name for the pipeline run",
-      "usage": "Name for the pipeline run. If not specified, Nextflow will automatically generate a random mnemonic",
-      "type": "string",
-      "nargs": 1,
-      "choices": [],
-      "default_value": "25.MB",
-      "pattern": ".*",
-      "render": "textfield",
-      "arity": 0,
-      "group": "Other options"
+      "group": "Inputs"
     }
+
   ]
 }

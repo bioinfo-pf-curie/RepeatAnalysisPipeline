@@ -1,0 +1,7 @@
+name: pbcoretools
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - bioconda::pbcoretools=0.8.1=py_1
+

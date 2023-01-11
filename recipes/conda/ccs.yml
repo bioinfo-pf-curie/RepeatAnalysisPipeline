@@ -1,0 +1,11 @@
+name: ccs
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - bioconda::pbccs=6.4.0=h9ee0642_0
+  - bioconda::pbbam=2.1.0=h3f0f298_1
+  - bioconda::pbcoretools=0.8.1=py_1
+  - bioconda::pbcommand=2.1.1=py_2
+  - bioconda::pbtk=1.0.0=h9ee0642_0
+  - bioconda::pbcore=2.1.2=py_2
