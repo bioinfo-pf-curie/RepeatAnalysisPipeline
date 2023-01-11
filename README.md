@@ -23,50 +23,55 @@ It is based on the [Pacbio repeat analysis tools](https://github.com/PacificBios
 ### Quick help
 
 ```bash
-nextflow run main.nf --help
-N E X T F L O W  ~  version 19.10.0
-Launching `main.nf` [stupefied_darwin] - revision: aa905ab621
-=======================================================
+N E X T F L O W  ~  version 21.10.6
+Launching `main.nf` [spontaneous_ramanujan] - revision: 8744e8c756
+------------------------------------------------------------------------
+
+______          _     _        ______                      _       
+| ___ \        | |   (_)       | ___ \                    | |      
+| |_/ /_ _  ___| |__  _  ___   | |_/ /___ _ __   ___  __ _| |_ ___ 
+|  __/ _` |/ __| '_ \| |/ _ \  |    // _ \ '_ \ / _ \/ _` | __/ __|
+| | | (_| | (__| |_) | | (_) | | |\ \  __/ |_) |  __/ (_| | |_\__ \
+\_|  \__,_|\___|_.__/|_|\___/  \_| \_\___| .__/ \___|\__,_|\__|___/
+                                         | |                       
+                                         |_|                       
+                           v1.0.0
+-------------------------------------------------------------------------
+-------------------------------------------------------------------------
 
 Usage:
+	
+The typical command for running the pipeline is as follows:
+		
+nextflow run main.nf --samplePlan PATH --genome STRING --genomeAnnotationPath PATH --profile STRING
+			
+MANDATORY ARGUMENTS:
+  --genome               STRING                                                                            Name of the reference genome.
+  --genomeAnnotationPath PATH                                                                              Path to genome annotations folder
+  --profile              STRING [conda, cluster, docker, multiconda, conda, path, multipath, singularity]  Configuration profile to use. Can use  multiple (comma separated).
+  --samplePlan           PATH                                                                              Path to sample plan (csv format) with raw reads
 
-=========================================================
-    Mandatory arguments:
-        --samplePlan 'SAMPLEPLAN'       Path to sample plan input file (cannot be used with --reads)
-        --genome [str]                  Name of genome reference. See the '--genomeAnnotationPath' to defined the annotations path
-        --genomeAnnotationPath [dir]    Path to genome annotation folder
-        -profile PROFILE                Configuration profile to use test/conda/singularity/cluster (see below)
+INPUTS:
+  --barcodes PATH      Path to fasta or barcodeset file for demultiplexing
+  --bed      PATH      Path to BED file with genomic coordinates
+  --hifi               Specify that reads were generated with Sequel IIe
+  --nbChunks INTEGER   Parallelize CCS via chunk.
+  --primers  PATH      Path to fasta file with the list of primers to remove
 
-====================================
-    Circular Consensus Sequence (CCS):
-        --nbChunks [int]                Parallelize CCS via chunk.
-====================================
-    Primer removal:
-        --barcodeFirstLima   'BARCODESET'        Path to fasta or barcodeset file for First Lima step
-        --barcodeSecondLima  'BARCODESET'        Path to fasta or barcodeset file for Second Lima step        
-====================================
-    Other options:
-        --outDir 'PATH'                 The output directory where the results will be saved
-        --metadata 'FILE'               Add metadata file for multiQC report
-        -name 'NAME'                    Name for the pipeline run. If not specified, Nextflow will automatically generate a random mnemonic
-====================================                                 
-    Skip options:
-        --do_extractHifi                Do automatic HiFi reads generation with Sequel IIe
+OTHER OPTIONS:
+  --outDir PATH   The output directory where the results will be saved
 
-====================================
-    Available Profiles
-        -profile test                   Set up the test dataset
-        -profile conda                  Build a new conda environment before running the pipeline
-        -profile multiconda             Build a new conda environment per process before running the pipeline.
-                                        Use `--condaCacheDir` to define the conda cache path.
-
-        -profile condaPath              Use a pre-build conda environment already installed on our cluster
-        -profile docker                 Use the Docker images for each process
-        -profile singularity            Use the Singularity images for each process
-        -profile cluster                Run the workflow on the cluster, instead of locally
 =======================================================
-
-
+Available Profiles
+  -profile test                        Run the test dataset
+  -profile conda                       Build a new conda environment before running the pipeline. Use `--condaCacheDir` to define the conda cache path
+  -profile multiconda                  Build a new conda environment per process before running the pipeline. Use `--condaCacheDir` to define the conda cache path
+  -profile path                        Use the installation path defined for all tools. Use `--globalPath` to define the insallation path
+  -profile multipath                   Use the installation paths defined for each tool. Use `--globalPath` to define the insallation path
+  -profile docker                      Use the Docker images for each process
+  -profile singularity                 Use the Singularity images for each process. Use `--singularityPath` to define the insallation path
+  -profile cluster                     Run the workflow on the cluster, instead of locally
+  
 ```
 ### Quick run
 
